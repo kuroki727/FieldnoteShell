@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] || exit 1
+root=$(cd -- "$(dirname -- "$(realpath -- "$0")")/.." && pwd)
+ipc() { qs ipc -p "$root/shell.qml" call fieldnote "$@"; }
+case ${1:-} in
+    panel) ipc toggle "$2" ;;
+    reload) ipc reload ;;
+    terminal) exec kitty --config "$root/kitty/fieldnote.conf" ;;
+    files) exec env GTK_THEME=Adwaita:dark thunar ;;
+    lock) exec loginctl lock-session ;;
+    logout) exec hyprshutdown ;;
+    shot)
+        directory="$(xdg-user-dir PICTURES)/Screenshots"
+        mkdir -p -- "$directory"
+        if [[ $2 == area ]]; then geometry=$(slurp) || exit 0; fi
+        path=$(mktemp --suffix=.png "$directory/Fieldnote-$(date +%F)-XXXXXXXX")
+        args=()
+        if [[ $2 == area ]]; then
+            args=(-g "$geometry")
+        else
+            output=$(hyprctl -j monitors | jq -er '.[] | select(.focused) | .name')
+            args=(-o "$output")
+        fi
+        if ! grim "${args[@]}" "$path"; then rm -f -- "$path"; exit 1; fi
+        wl-copy --type image/png < "$path"
+        notify-send 'Screenshot saved' "$path"
+        ;;
+    volume)
+        case $2 in
+            up) wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+ ;;
+            down) wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- ;;
+            mute) wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle ;;
+            mic) wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle ;;
+            *) exit 2 ;;
+        esac
+        ;;
+    brightness)
+        case $2 in up) delta=5%+ ;; down) delta=5%- ;; *) exit 2 ;; esac
+        brightnessctl -q -c backlight -n 1 set "$delta"
+        ;;
+    *) exit 2 ;;
+esac

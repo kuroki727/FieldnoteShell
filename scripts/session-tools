@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -eu
+[[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] || exit 1
+root=$(cd -- "$(dirname -- "$(realpath -- "$0")")/.." && pwd)
+export XDG_CURRENT_DESKTOP=Hyprland
+dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE
+hypridle &
+idle=$!
+/usr/lib/hyprpolkitagent &
+agent=$!
+qs -p "$root/shell.qml" &
+shell=$!
+cleanup() {
+    kill "$idle" "$agent" "$shell" 2>/dev/null || true
+    wait 2>/dev/null || true
+}
+trap cleanup EXIT
+trap 'exit 0' HUP INT TERM
+wait "$shell"
