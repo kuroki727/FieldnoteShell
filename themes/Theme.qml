@@ -10,9 +10,19 @@ QtObject {
         ["#15151c", "#20202c", "#292b3b", "#414255", "#ded9e7", "#aaa7bd", "#9fb5a2", "#c6a084", "#d28f91"],
         ["#e8dfc9", "#f3ead7", "#e1d5bb", "#b3a588", "#302c24", "#5a5246", "#445739", "#765336", "#903f34"]
     ]
+    readonly property var chromaKeys: ["background", "surface", "surface_alt", "border", "foreground", "muted", "primary", "secondary", "error"]
+    property var chromaPalette: null
     property int index: 0
     property bool reducedMotion: false
-    readonly property var palette: palettes[index] ?? palettes[0]
+    readonly property var palette: chromaPalette ?? palettes[index] ?? palettes[0]
+    function importChroma(json) {
+        try {
+            const colors = JSON.parse(json);
+            const candidate = chromaKeys.map(key => colors[key]);
+            chromaPalette = candidate.every(value => typeof value === "string" && /^#[a-f0-9]{6}$/i.test(value))
+                ? candidate : null;
+        } catch (_) { chromaPalette = null; }
+    }
     readonly property color ground: palette[0]
     readonly property color surface: palette[1]
     readonly property color raised: palette[2]

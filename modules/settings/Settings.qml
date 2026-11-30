@@ -126,7 +126,7 @@ C.Overlay {
     Component {
         id: network
         ColumnLayout {
-            C.Action { text: System.wifi ? "Turn Wi-Fi off" : "Turn Wi-Fi on"; onClicked: System.toggleWifi() }
+            C.Action { text: System.wifi ? "Turn Wi-Fi off" : "Turn Wi-Fi on"; enabled: System.wifiAllowed; onClicked: System.toggleWifi() }
             C.Label { text: "Forecast city" }
             C.Field {
                 id: city

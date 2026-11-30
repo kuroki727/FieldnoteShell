@@ -25,7 +25,7 @@ C.Overlay {
             C.Action { text: "×"; Accessible.name: "Close"; onClicked: State.view = "" }
         }
         C.Action { text: "Do Not Disturb"; selected: State.dnd; onClicked: State.dnd = !State.dnd }
-        C.Label { text: "No notifications"; visible: !window.bus.history.length; color: Theme.secondary }
+        C.Label { text: window.bus.available ? "No notifications" : "Another service owns desktop notifications"; visible: !window.bus.history.length; color: Theme.secondary }
         ListView {
             id: archive
             Layout.fillWidth: true

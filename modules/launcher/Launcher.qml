@@ -40,7 +40,14 @@ C.Overlay {
             System.command(["wl-copy", "--", item.name]);
         } else if (item.app) {
             State.record(item.app.id);
-            item.app.execute();
+            if (item.app.runInTerminal) {
+                Quickshell.execDetached({
+                    command: ["kitty", "--config", Quickshell.shellPath("kitty/fieldnote.conf"), "--", ...item.app.command],
+                    workingDirectory: item.app.workingDirectory
+                });
+            } else {
+                item.app.execute();
+            }
         }
         State.view = item.view ?? "";
     }

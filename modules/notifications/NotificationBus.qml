@@ -5,6 +5,7 @@ import "../../services"
 
 Scope {
     id: bus
+    property bool available: Quickshell.env("FIELDNOTE_NOTIFICATIONS") !== "0"
     property var history: []
     property var pending: []
     property var toasts: []
@@ -21,7 +22,8 @@ Scope {
             body: notification.body,
             ref: notification,
             urgent,
-            expires: lifetime > 0 ? Date.now() + lifetime : 0
+            expires: lifetime > 0 ? Date.now() + lifetime : 0,
+            toastUntil: Date.now() + (lifetime > 0 ? Math.min(lifetime, 12000) : 9000)
         };
         pending = [entry, ...pending.filter(old => old.id !== entry.id)];
         if (!notification.transient) {
@@ -40,7 +42,8 @@ Scope {
     }
     function reschedule() {
         timeoutTimer.stop();
-        const deadlines = pending.filter(item => item.expires > 0).map(item => item.expires);
+        const deadlines = pending.filter(item => item.expires > 0).map(item => item.expires)
+            .concat(toasts.map(item => item.toastUntil));
         if (deadlines.length) {
             timeoutTimer.interval = Math.min(2147483647, Math.max(1, Math.min(...deadlines) - Date.now()));
             timeoutTimer.start();
@@ -56,11 +59,14 @@ Scope {
         for (const entry of entries) if (entry.ref) entry.ref.dismiss();
     }
 
-    NotificationServer {
-        actionsSupported: true
-        bodySupported: true
-        keepOnReload: true
-        onNotification: notification => bus.receive(notification)
+    Loader {
+        active: bus.available
+        sourceComponent: NotificationServer {
+            actionsSupported: true
+            bodySupported: true
+            keepOnReload: true
+            onNotification: notification => bus.receive(notification)
+        }
     }
     Connections {
         target: State
@@ -75,6 +81,7 @@ Scope {
             for (const entry of [...bus.pending]) {
                 if (entry.ref && entry.expires && entry.expires <= now) entry.ref.expire();
             }
+            bus.toasts = bus.toasts.filter(entry => entry.toastUntil > now);
             bus.reschedule();
         }
     }

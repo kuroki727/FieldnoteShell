@@ -5,6 +5,7 @@ import Quickshell.Io
 
 Singleton {
     id: state
+    property alias chroma: preferences.chroma
     property alias theme: preferences.theme
     property alias reducedMotion: preferences.reducedMotion
     property alias panel: preferences.panel
@@ -21,8 +22,13 @@ Singleton {
     function toggle(name, output) {
         if (!["dashboard", "calendar", "launcher", "notifications", "power", "settings"].includes(name))
             return;
-        screen = output ?? null;
-        view = view === name ? "" : name;
+        const target = output ?? null;
+        if (view === name && screen === target) {
+            view = "";
+        } else {
+            screen = target;
+            view = name;
+        }
     }
 
     function record(appId) {
@@ -38,6 +44,7 @@ Singleton {
         onSaveFailed: error => state.panelError = "Could not save preferences (" + error + ")"
         JsonAdapter {
             id: preferences
+            property string chroma: ""
             property int theme: 0
             property bool reducedMotion: false
             property bool panel: true

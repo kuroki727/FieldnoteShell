@@ -8,7 +8,7 @@ case ${1:-} in
     reload) ipc reload ;;
     terminal) exec kitty --config "$root/kitty/fieldnote.conf" ;;
     files) exec env GTK_THEME=Adwaita:dark thunar ;;
-    lock) exec loginctl lock-session ;;
+    lock) if ! pgrep -xu "$(id -u)" hyprlock >/dev/null; then exec hyprlock; fi ;;
     logout) exec hyprshutdown ;;
     shot)
         directory="$(xdg-user-dir PICTURES)/Screenshots"

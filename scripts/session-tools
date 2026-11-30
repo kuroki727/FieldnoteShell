@@ -3,17 +3,26 @@ set -eu
 [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] || exit 1
 root=$(cd -- "$(dirname -- "$(realpath -- "$0")")/.." && pwd)
 export XDG_CURRENT_DESKTOP=Hyprland
-dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE
+dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE || true
 hypridle &
 idle=$!
 /usr/lib/hyprpolkitagent &
 agent=$!
-qs -p "$root/shell.qml" &
-shell=$!
+hyprsunset -c "$root/hypr/hyprsunset.conf" &
+sunset=$!
+shell=
 cleanup() {
-    kill "$idle" "$agent" "$shell" 2>/dev/null || true
+    kill "$idle" "$agent" "$sunset" ${shell:+"$shell"} 2>/dev/null || true
     wait 2>/dev/null || true
 }
 trap cleanup EXIT
 trap 'exit 0' HUP INT TERM
-wait "$shell"
+export QT_QUICK_CONTROLS_STYLE=Basic
+if busctl --user --no-pager status org.freedesktop.Notifications >/dev/null 2>&1; then
+    export FIELDNOTE_NOTIFICATIONS=0
+fi
+qs -p "$root/shell.qml" &
+shell=$!
+# Keep the lock and idle policy alive if the interface fails to load.
+wait -n "$idle" "$shell" || true
+if kill -0 "$idle" 2>/dev/null; then wait "$idle"; fi

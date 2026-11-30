@@ -84,14 +84,14 @@ PanelWindow {
                     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                     onTapped: (point, button) => {
                         if ((button === Qt.RightButton || tray.modelData.onlyMenu) && tray.modelData.hasMenu)
-                            tray.modelData.display(panel, tray.x, 29);
+                            tray.modelData.display(panel, tray.mapToItem(panel.contentItem, 0, 0).x, 29);
                         else if (button === Qt.MiddleButton) tray.modelData.secondaryActivate();
                         else if (button === Qt.LeftButton) tray.modelData.activate();
                     }
                 }
             }
         }
-        C.Action { text: System.wifi ? "Wi-Fi" : "Offline"; onClicked: State.toggle("dashboard", panel.screen) }
+        C.Action { text: System.network; onClicked: State.toggle("dashboard", panel.screen) }
         C.Action {
             visible: System.bluetooth !== null
             text: System.bluetooth?.enabled ? "BT" : "BT off"

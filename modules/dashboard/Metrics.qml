@@ -29,7 +29,7 @@ C.Label {
         }
     }
     FileView { id: mem; path: "/proc/meminfo"; printErrors: false }
-    FileView { id: sensor; path: "/sys/class/thermal/thermal_zone0/temp"; printErrors: false }
+    FileView { id: sensor; path: "/sys/class/thermal/thermal_zone6/temp"; printErrors: false }
     Timer {
         running: true
         repeat: true

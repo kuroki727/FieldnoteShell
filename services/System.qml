@@ -15,26 +15,43 @@ Singleton {
     readonly property var bluetooth: Bluetooth.defaultAdapter
     readonly property var battery: UPower.displayDevice
     readonly property bool wifi: Networking.wifiEnabled
-    readonly property string network: wifi ? "Wi-Fi on" : "Wi-Fi off"
+    readonly property bool wifiConnected: Networking.devices.values.some(device => device.type === DeviceType.Wifi && device.connected)
+    readonly property bool wifiAllowed: Networking.wifiHardwareEnabled
+    readonly property string network: {
+        switch (Networking.connectivity) {
+        case NetworkConnectivity.Full: return wifiConnected ? "Wi-Fi" : "Online";
+        case NetworkConnectivity.Portal: return "Portal";
+        case NetworkConnectivity.Limited: return "Limited";
+        case NetworkConnectivity.None: return "Offline";
+        default: return wifi ? "Wi-Fi on" : "Network";
+        }
+    }
     readonly property int brightness: Number(luminance.text().trim())
     readonly property int maxBrightness: Number(brightnessLimit.text().trim())
     property string layout: "—"
     property string osd: ""
     property real osdValue: -1
     property bool nightLight: false
+    readonly property bool nightBusy: nightChange.running
     property string nightError: ""
 
     function command(args) { Quickshell.execDetached(args); }
-    function action(...args) { command([Qt.resolvedUrl("../scripts/fieldnote").toString().replace("file://", ""), ...args]); }
+    function action(...args) { command([Quickshell.shellPath("scripts/fieldnote"), ...args]); }
     function switchWorkspace(n) {
         Hyprland.dispatch("hl.dsp.focus({workspace = \"" + n + "\"})");
     }
     function toggleWifi() { Networking.wifiEnabled = !wifi; }
+    function toggleNight() {
+        if (nightBusy) return;
+        nightChange.command = ["hyprctl", "hyprsunset", ...(nightLight ? ["identity"] : ["temperature", "4000"])];
+        nightChange.running = true;
+    }
     function toggleBluetooth() { if (bluetooth) bluetooth.enabled = !bluetooth.enabled; }
     function updateBrightness(value) {
         command(["brightnessctl", "-q", "-c", "backlight", "-n", "1", "set", Math.round(value) + "%"]);
     }
     function showOsd(label, value) {
+        if (ready.running) return;
         osdValue = value;
         osd = label;
         dismiss.restart();
@@ -73,10 +90,13 @@ Singleton {
         }
     }
     Process {
-        running: system.nightLight
-        command: ["gammastep", "-m", "wayland", "-O", "4000"]
-        onExited: code => { if (code !== 0 && system.nightLight) system.nightError = "Night Light unavailable"; system.nightLight = false; }
-        onStarted: system.nightError = ""
+        id: nightChange
+        stdout: StdioCollector { id: nightReply }
+        onExited: code => {
+            const success = code === 0 && !/error|unknown|invalid|failed/i.test(nightReply.text);
+            system.nightError = success ? "" : "Night Light unavailable";
+            if (success) system.nightLight = !system.nightLight;
+        }
     }
     FileView { id: brightnessLimit; path: "/sys/class/backlight/intel_backlight/max_brightness"; printErrors: false }
     FileView {

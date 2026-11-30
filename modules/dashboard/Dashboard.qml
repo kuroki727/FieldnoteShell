@@ -111,9 +111,9 @@ C.Overlay {
                         Layout.fillWidth: true
                         spacing: 3
                         implicitHeight: childrenRect.height
-                        C.Action { text: "Wi-Fi"; selected: System.wifi; onClicked: System.toggleWifi() }
+                        C.Action { text: "Wi-Fi"; enabled: System.wifiAllowed; selected: System.wifi; onClicked: System.toggleWifi() }
                         C.Action { text: "Bluetooth"; enabled: System.bluetooth !== null; selected: System.bluetooth?.enabled ?? false; onClicked: System.toggleBluetooth() }
-                        C.Action { text: "Night Light"; selected: System.nightLight; onClicked: System.nightLight = !System.nightLight }
+                        C.Action { text: "Night Light"; enabled: !System.nightBusy; selected: System.nightLight; onClicked: System.toggleNight() }
                         C.Action { text: "Do Not Disturb"; selected: State.dnd; onClicked: State.dnd = !State.dnd }
                     }
                     C.Label {

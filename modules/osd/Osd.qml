@@ -29,10 +29,18 @@ PanelWindow {
                 text: System.osd + (System.osdValue >= 0 ? "  " + Math.round(System.osdValue * 100) + "%" : "")
                 font.family: Theme.mono
             }
-            ProgressBar {
+            Rectangle {
                 Layout.fillWidth: true
+                implicitHeight: 4
+                radius: 2
+                color: Theme.border
                 visible: System.osdValue >= 0
-                value: Math.min(1, Math.max(0, System.osdValue))
+                Rectangle {
+                    width: parent.width * Math.min(1, Math.max(0, System.osdValue))
+                    height: parent.height
+                    radius: parent.radius
+                    color: Theme.moss
+                }
             }
         }
     }

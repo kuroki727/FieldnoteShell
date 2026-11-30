@@ -26,11 +26,20 @@ ShellRoot {
         Theme.index = Qt.binding(() => State.theme);
         Theme.reducedMotion = Qt.binding(() => State.reducedMotion);
     }
+    FileView {
+        path: State.chroma.startsWith("/") ? State.chroma : ""
+        printErrors: false
+        watchChanges: true
+        onLoaded: Theme.importChroma(text())
+        onLoadFailed: Theme.chromaPalette = null
+        onFileChanged: reload()
+        onPathChanged: Theme.chromaPalette = null
+    }
     IpcHandler {
         target: "fieldnote"
         function toggle(view: string): void { State.toggle(view, shell.activeScreen); }
         function reload(): void { Quickshell.reload(false); }
-        function status(): string { return "Fieldnote · " + Theme.names[Theme.index] + " · " + (State.view || "idle"); }
+        function status(): string { return "Fieldnote · " + (Theme.chromaPalette ? "Chroma" : Theme.names[Theme.index]) + " · " + (State.view || "idle"); }
     }
     Variants {
         model: shell.live || shell.testing ? Quickshell.screens : []

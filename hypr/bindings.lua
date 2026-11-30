@@ -2,7 +2,7 @@ local d = hl.dsp
 local bind = hl.bind
 local utility = '"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/fieldnote-project/scripts/fieldnote" '
 local function command(key, args, flags)
-    bind(key, d.exec_cmd(utility .. args), flags)
+    bind(key, d.exec_cmd(utility .. args), flags or {})
 end
 command("SUPER + Return", "terminal")
 command("SUPER + D", "panel launcher")
@@ -34,3 +34,6 @@ command("XF86AudioMute", "volume mute", {locked = true})
 command("XF86AudioMicMute", "volume mic", {locked = true})
 command("XF86MonBrightnessUp", "brightness up", {repeating = true, locked = true})
 command("XF86MonBrightnessDown", "brightness down", {repeating = true, locked = true})
+for key, action in pairs({XF86AudioPlay = "play-pause", XF86AudioNext = "next", XF86AudioPrev = "previous"}) do
+    bind(key, d.exec_cmd("playerctl " .. action), {locked = true})
+end
