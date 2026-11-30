@@ -1,0 +1,69 @@
+//@ pragma IconTheme Adwaita
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Hyprland
+import "components" as C
+import "themes"
+import "services"
+import "modules"
+import "modules/bar"
+import "modules/dashboard"
+import "modules/launcher"
+import "modules/notifications"
+import "modules/osd"
+import "modules/powermenu"
+import "modules/settings"
+
+ShellRoot {
+    id: shell
+    readonly property bool live: !!Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")
+    readonly property bool testing: Quickshell.env("FIELDNOTE_TEST") === "1"
+    readonly property var activeScreen: Quickshell.screens.find(screen => screen.name === Hyprland.focusedMonitor?.name)
+        ?? Quickshell.screens[0] ?? null
+    readonly property var overlayScreen: Quickshell.screens.includes(State.screen) ? State.screen : activeScreen
+    Component.onCompleted: {
+        Theme.index = Qt.binding(() => State.theme);
+        Theme.reducedMotion = Qt.binding(() => State.reducedMotion);
+    }
+    IpcHandler {
+        target: "fieldnote"
+        function toggle(view: string): void { State.toggle(view, shell.activeScreen); }
+        function reload(): void { Quickshell.reload(false); }
+        function status(): string { return "Fieldnote · " + Theme.names[Theme.index] + " · " + (State.view || "idle"); }
+    }
+    Variants {
+        model: shell.live || shell.testing ? Quickshell.screens : []
+        Wallpaper {}
+    }
+    Variants {
+        model: State.panel && (shell.live || shell.testing) ? Quickshell.screens : []
+        Bar {}
+    }
+    Loader {
+        id: notificationService
+        active: shell.live || shell.testing
+        sourceComponent: NotificationBus {}
+    }
+    Loader {
+        active: notificationService.item && notificationService.item.toasts.length > 0 && State.view === ""
+        sourceComponent: Toasts { bus: notificationService.item; screen: shell.activeScreen }
+    }
+    Loader {
+        active: (shell.live || shell.testing) && System.osd !== ""
+        sourceComponent: Osd { screen: shell.activeScreen }
+    }
+    Loader {
+        active: State.view !== "" && shell.overlayScreen !== null
+        sourceComponent: ({
+            dashboard: dashboard, launcher: launcher, notifications: archive,
+            power: power, settings: settings, calendar: calendar
+        })[State.view] ?? null
+    }
+    Component { id: dashboard; Dashboard { screen: shell.overlayScreen } }
+    Component { id: calendar; Dashboard { screen: shell.overlayScreen; calendarOnly: true } }
+    Component { id: launcher; Launcher { screen: shell.overlayScreen } }
+    Component { id: power; PowerMenu { screen: shell.overlayScreen } }
+    Component { id: settings; Settings { screen: shell.overlayScreen } }
+    Component { id: archive; Archive { bus: notificationService.item; screen: shell.overlayScreen } }
+}
