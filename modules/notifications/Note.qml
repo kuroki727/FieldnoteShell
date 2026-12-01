@@ -40,7 +40,6 @@ Rectangle {
         }
         Flow {
             Layout.fillWidth: true
-            implicitHeight: childrenRect.height
             Repeater {
                 model: note.entry.ref?.actions ?? []
                 C.Action {

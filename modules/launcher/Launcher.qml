@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Controls
 import Quickshell
 import "../../components" as C
-import "../../services"
+import "../../services" as Services
 import "../../themes"
 import "Search.js" as Search
 
@@ -25,8 +25,8 @@ C.Overlay {
         }
         const options = DesktopEntries.applications.values.map(app => ({
             name: app.name, icon: app.icon, app: app, rank: Search.score(app.name + " " + app.id, query)
-                + (State.favorites.includes(app.id) ? 20 : 0)
-                + (State.recent.includes(app.id) ? (24 - State.recent.indexOf(app.id)) / 2 : 0)
+                + (Services.State.favorites.includes(app.id) ? 20 : 0)
+                + (Services.State.recent.includes(app.id) ? (24 - Services.State.recent.indexOf(app.id)) / 2 : 0)
         }));
         return options.concat(actions.map(action => ({name: action.name, view: action.view, icon: action.icon, rank: Search.score(action.name, query)})))
             .filter(item => isFinite(item.rank))
@@ -37,9 +37,9 @@ C.Overlay {
         const item = results[index];
         if (!item) return;
         if (item.result) {
-            System.command(["wl-copy", "--", item.name]);
+            Services.System.command(["wl-copy", "--", item.name]);
         } else if (item.app) {
-            State.record(item.app.id);
+            Services.State.record(item.app.id);
             if (item.app.runInTerminal) {
                 Quickshell.execDetached({
                     command: ["kitty", "--config", Quickshell.shellPath("kitty/fieldnote.conf"), "--", ...item.app.command],
@@ -49,13 +49,13 @@ C.Overlay {
                 item.app.execute();
             }
         }
-        State.view = item.view ?? "";
+        Services.State.view = item.view ?? "";
     }
     function favorite(index) {
         const app = results[index]?.app;
         if (!app) return;
-        State.favorites = State.favorites.includes(app.id)
-            ? State.favorites.filter(id => id !== app.id) : [...State.favorites, app.id];
+        Services.State.favorites = Services.State.favorites.includes(app.id)
+            ? Services.State.favorites.filter(id => id !== app.id) : [...Services.State.favorites, app.id];
     }
 
     ColumnLayout {
@@ -70,7 +70,7 @@ C.Overlay {
             onTextChanged: resultsList.currentIndex = 0
             onAccepted: window.run(resultsList.currentIndex)
             Component.onCompleted: forceActiveFocus()
-            Keys.onEscapePressed: State.view = ""
+            Keys.onEscapePressed: Services.State.view = ""
             Keys.onDownPressed: resultsList.incrementCurrentIndex()
             Keys.onUpPressed: resultsList.decrementCurrentIndex()
             Keys.onPressed: event => {
@@ -107,7 +107,7 @@ C.Overlay {
                     C.Label { Layout.fillWidth: true; text: entry.modelData.name }
                     C.Label {
                         color: Theme.moss
-                        text: entry.modelData.app && State.favorites.includes(entry.modelData.app.id) ? "★" : ""
+                        text: entry.modelData.app && Services.State.favorites.includes(entry.modelData.app.id) ? "★" : ""
                     }
                 }
                 TapHandler {

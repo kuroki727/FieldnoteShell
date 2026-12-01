@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
-import "../services"
+import "../services" as Services
 import "../themes"
 
 PanelWindow {
@@ -16,15 +16,15 @@ PanelWindow {
     mask: Region {}
     Image {
         anchors.fill: parent
-        source: State.wallpaper ? "file://" + State.wallpaper : State.defaultWallpaper
+        source: Services.State.wallpaper ? "file://" + Services.State.wallpaper : Services.State.defaultWallpaper
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         sourceSize.width: Math.max(screen?.width ?? 1920, 1920)
         onStatusChanged: {
-            if (status === Image.Error && State.wallpaper && State.panelError === "")
-                State.panelError = "Could not read the wallpaper image";
-            else if (status === Image.Ready && State.panelError === "Could not read the wallpaper image")
-                State.panelError = "";
+            if (status === Image.Error && Services.State.wallpaper && Services.State.panelError === "")
+                Services.State.panelError = "Could not read the wallpaper image";
+            else if (status === Image.Ready && Services.State.panelError === "Could not read the wallpaper image")
+                Services.State.panelError = "";
         }
     }
 }

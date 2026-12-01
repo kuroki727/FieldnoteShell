@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Services.Notifications
-import "../../services"
+import "../../services" as Services
 
 Scope {
     id: bus
@@ -29,7 +29,7 @@ Scope {
         if (!notification.transient) {
             history = [entry, ...history.filter(old => old.id !== entry.id)].slice(0, 100);
         }
-        if ((!State.dnd || urgent) && !notification.lastGeneration)
+        if ((!Services.State.dnd || urgent) && !notification.lastGeneration)
             toasts = [entry, ...toasts.filter(old => old.id !== entry.id)].slice(0, 3);
         notification.closed.connect(() => {
             entry.ref = null;
@@ -69,9 +69,9 @@ Scope {
         }
     }
     Connections {
-        target: State
+        target: Services.State
         function onDndChanged() {
-            if (State.dnd) bus.toasts = bus.toasts.filter(item => item.urgent);
+            if (Services.State.dnd) bus.toasts = bus.toasts.filter(item => item.urgent);
         }
     }
     Timer {

@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import "../../components" as C
-import "../../services"
+import "../../services" as Services
 import "../../themes"
 
 C.Overlay {
@@ -17,14 +17,14 @@ C.Overlay {
         anchors { fill: parent; margins: 13 }
         focus: true
         Component.onCompleted: forceActiveFocus()
-        Keys.onEscapePressed: State.view = ""
+        Keys.onEscapePressed: Services.State.view = ""
         RowLayout {
             Layout.fillWidth: true
             C.Label { Layout.fillWidth: true; text: "Notifications"; font.family: Theme.serif; font.pixelSize: 25 }
             C.Action { text: "Clear"; enabled: window.bus.history.length > 0; onClicked: window.bus.clear() }
-            C.Action { text: "×"; Accessible.name: "Close"; onClicked: State.view = "" }
+            C.Action { text: "×"; Accessible.name: "Close"; onClicked: Services.State.view = "" }
         }
-        C.Action { text: "Do Not Disturb"; selected: State.dnd; onClicked: State.dnd = !State.dnd }
+        C.Action { text: "Do Not Disturb"; selected: Services.State.dnd; onClicked: Services.State.dnd = !Services.State.dnd }
         C.Label { text: window.bus.available ? "No notifications" : "Another service owns desktop notifications"; visible: !window.bus.history.length; color: Theme.secondary }
         ListView {
             id: archive

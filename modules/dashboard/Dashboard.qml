@@ -5,8 +5,9 @@ import Quickshell
 import Quickshell.Services.Mpris
 import Quickshell.Services.UPower
 import "../../components" as C
-import "../../services"
+import "../../services" as Services
 import "../../themes"
+import "." as DashboardComponents
 
 C.Overlay {
     id: window
@@ -24,7 +25,7 @@ C.Overlay {
         clip: true
         focus: true
         Component.onCompleted: forceActiveFocus()
-        Keys.onEscapePressed: State.view = ""
+        Keys.onEscapePressed: Services.State.view = ""
 
         ColumnLayout {
             width: parent.width
@@ -37,7 +38,7 @@ C.Overlay {
                     font.family: Theme.serif
                     font.pixelSize: window.calendarOnly ? 23 : 29
                 }
-                C.Action { text: "×"; Accessible.name: "Close"; onClicked: State.view = "" }
+                C.Action { text: "×"; Accessible.name: "Close"; onClicked: Services.State.view = "" }
             }
             Loader {
                 Layout.fillWidth: true
@@ -62,10 +63,10 @@ C.Overlay {
                             sourceSize.width: 736
                         }
                     }
-                    Weather { Layout.fillWidth: true }
+                    DashboardComponents.Weather { Layout.fillWidth: true }
                 }
             }
-            Calendar { Layout.fillWidth: true }
+            DashboardComponents.Calendar { Layout.fillWidth: true }
             Loader {
                 Layout.fillWidth: true
                 active: !window.calendarOnly
@@ -85,15 +86,15 @@ C.Overlay {
                     RowLayout {
                         Layout.fillWidth: true
                         C.Action {
-                            text: System.output?.muted ? "Unmute" : "Volume"
-                            enabled: System.output !== null
-                            onClicked: System.output.muted = !System.output.muted
+                            text: Services.System.output?.muted ? "Unmute" : "Volume"
+                            enabled: Services.System.output !== null
+                            onClicked: Services.System.output.muted = !Services.System.output.muted
                         }
                         C.Level {
                             Layout.fillWidth: true
-                            enabled: System.output !== null
-                            value: System.output?.volume ?? 0
-                            onMoved: System.output.volume = value
+                            enabled: Services.System.output !== null
+                            value: Services.System.output?.volume ?? 0
+                            onMoved: Services.System.output.volume = value
                         }
                     }
                     RowLayout {
@@ -101,31 +102,30 @@ C.Overlay {
                         C.Label { text: "Brightness" }
                         C.Level {
                             Layout.fillWidth: true
-                            enabled: System.maxBrightness > 0
-                            value: enabled ? System.brightness / System.maxBrightness : 0
+                            enabled: Services.System.maxBrightness > 0
+                            value: enabled ? Services.System.brightness / Services.System.maxBrightness : 0
                             live: false
-                            onMoved: System.updateBrightness(value * 100)
+                            onMoved: Services.System.updateBrightness(value * 100)
                         }
                     }
                     Flow {
                         Layout.fillWidth: true
                         spacing: 3
-                        implicitHeight: childrenRect.height
-                        C.Action { text: "Wi-Fi"; enabled: System.wifiAllowed; selected: System.wifi; onClicked: System.toggleWifi() }
-                        C.Action { text: "Bluetooth"; enabled: System.bluetooth !== null; selected: System.bluetooth?.enabled ?? false; onClicked: System.toggleBluetooth() }
-                        C.Action { text: "Night Light"; enabled: !System.nightBusy; selected: System.nightLight; onClicked: System.toggleNight() }
-                        C.Action { text: "Do Not Disturb"; selected: State.dnd; onClicked: State.dnd = !State.dnd }
+                        C.Action { text: "Wi-Fi"; enabled: Services.System.wifiAllowed; selected: Services.System.wifi; onClicked: Services.System.toggleWifi() }
+                        C.Action { text: "Bluetooth"; enabled: Services.System.bluetooth !== null; selected: Services.System.bluetooth?.enabled ?? false; onClicked: Services.System.toggleBluetooth() }
+                        C.Action { text: "Night Light"; enabled: !Services.System.nightBusy; selected: Services.System.nightLight; onClicked: Services.System.toggleNight() }
+                        C.Action { text: "Do Not Disturb"; selected: Services.State.dnd; onClicked: Services.State.dnd = !Services.State.dnd }
                     }
                     C.Label {
-                        text: System.battery?.isPresent
-                            ? "Battery " + Math.round(System.battery.percentage * 100) + "%  ·  " + (UPower.onBattery ? "on battery" : "AC power") : "Battery unavailable"
+                        text: Services.System.battery?.isPresent
+                            ? "Battery " + Math.round(Services.System.battery.percentage * 100) + "%  ·  " + (UPower.onBattery ? "on battery" : "AC power") : "Battery unavailable"
                     }
-                    Metrics { Layout.fillWidth: true }
-                    C.Label { text: System.nightError; color: Theme.error; visible: text !== "" }
+                    DashboardComponents.Metrics { Layout.fillWidth: true }
+                    C.Label { text: Services.System.nightError; color: Theme.error; visible: text !== "" }
                     RowLayout {
-                        C.Action { text: "Obsidian"; onClicked: { System.command(["xdg-open", "obsidian://open"]); State.view = ""; } }
-                        C.Action { text: "Settings"; onClicked: State.view = "settings" }
-                        C.Action { text: "Power"; onClicked: State.view = "power" }
+                        C.Action { text: "Obsidian"; onClicked: { Services.System.command(["xdg-open", "obsidian://open"]); Services.State.view = ""; } }
+                        C.Action { text: "Settings"; onClicked: Services.State.view = "settings" }
+                        C.Action { text: "Power"; onClicked: Services.State.view = "power" }
                     }
                 }
             }

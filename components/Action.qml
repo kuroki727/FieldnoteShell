@@ -14,6 +14,7 @@ Button {
     implicitHeight: 28
     contentItem: Label {
         text: control.text
+        font: control.font
         color: control.selected ? Theme.moss : Theme.ink
         opacity: control.enabled ? 1 : 0.45
         horizontalAlignment: Text.AlignHCenter

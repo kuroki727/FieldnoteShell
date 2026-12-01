@@ -15,13 +15,10 @@ git diff --check
 if [[ $mode == --live ]]; then
     cfg=${XDG_CONFIG_HOME:-$HOME/.config}
     Hyprland --verify-config --config "$cfg/hypr/hyprland.lua"
-    hyprctl configerrors
-    hyprctl -j monitors | jq -e 'length > 0'
-    for view in launcher dashboard calendar notifications settings power; do
-        qs ipc -p "$root/shell.qml" call fieldnote toggle "$view"
-        qs ipc -p "$root/shell.qml" call fieldnote status | grep -F "$view"
-    done
-    qs ipc -p "$root/shell.qml" call fieldnote toggle power
-    qs ipc -p "$root/shell.qml" call fieldnote reload
-    qs ipc -p "$root/shell.qml" call fieldnote status
+    config_errors=$(hyprctl configerrors)
+    if [[ -n $config_errors ]]; then
+        printf '%s\n' "$config_errors" >&2
+        exit 1
+    fi
+    tests/live.sh "$root"
 fi

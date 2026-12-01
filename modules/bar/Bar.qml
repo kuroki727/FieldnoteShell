@@ -5,7 +5,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Services.SystemTray
 import "../../components" as C
-import "../../services"
+import "../../services" as Services
 import "../../themes"
 
 PanelWindow {
@@ -37,7 +37,7 @@ PanelWindow {
                 source: "../../assets/fieldnote.svg"
                 fillMode: Image.PreserveAspectFit
             }
-            onClicked: State.toggle("launcher", panel.screen)
+            onClicked: Services.State.toggle("launcher", panel.screen)
         }
         Repeater {
             model: 9
@@ -49,7 +49,7 @@ PanelWindow {
                 implicitWidth: 25
                 selected: panel.monitor?.activeWorkspace?.id === number
                 opacity: occupied || selected ? 1 : 0.55
-                onClicked: System.switchWorkspace(number)
+                onClicked: Services.System.switchWorkspace(number)
             }
         }
         C.Label {
@@ -63,8 +63,8 @@ PanelWindow {
     C.Action {
         anchors.centerIn: parent
         text: Qt.formatDateTime(clock.date, "HH:mm  ·  ddd d MMM")
-        contentItem.font.family: Theme.mono
-        onClicked: State.toggle("calendar", panel.screen)
+        font.family: Theme.mono
+        onClicked: Services.State.toggle("calendar", panel.screen)
     }
     RowLayout {
         anchors { right: parent.right; verticalCenter: parent.verticalCenter; rightMargin: 7 }
@@ -91,23 +91,23 @@ PanelWindow {
                 }
             }
         }
-        C.Action { text: System.network; onClicked: State.toggle("dashboard", panel.screen) }
+        C.Action { text: Services.System.network; onClicked: Services.State.toggle("dashboard", panel.screen) }
         C.Action {
-            visible: System.bluetooth !== null
-            text: System.bluetooth?.enabled ? "BT" : "BT off"
-            onClicked: State.toggle("dashboard", panel.screen)
+            visible: Services.System.bluetooth !== null
+            text: Services.System.bluetooth?.enabled ? "BT" : "BT off"
+            onClicked: Services.State.toggle("dashboard", panel.screen)
         }
         C.Action {
-            text: System.output ? (System.output.muted ? "Muted" : Math.round(System.output.volume * 100) + "%") : "Audio"
-            onClicked: State.toggle("dashboard", panel.screen)
+            text: Services.System.output ? (Services.System.output.muted ? "Muted" : Math.round(Services.System.output.volume * 100) + "%") : "Audio"
+            onClicked: Services.State.toggle("dashboard", panel.screen)
         }
         C.Action {
-            visible: System.battery?.isPresent ?? false
-            text: visible ? Math.round(System.battery.percentage * 100) + "%" : ""
-            onClicked: State.toggle("dashboard", panel.screen)
+            visible: Services.System.battery?.isPresent ?? false
+            text: visible ? Math.round(Services.System.battery.percentage * 100) + "%" : ""
+            onClicked: Services.State.toggle("dashboard", panel.screen)
         }
-        C.Label { text: System.layout; font.family: Theme.mono }
-        C.Action { text: State.dnd ? "DND" : "Notes"; onClicked: State.toggle("notifications", panel.screen) }
-        C.Action { text: "Controls"; onClicked: State.toggle("dashboard", panel.screen) }
+        C.Label { text: Services.System.layout; font.family: Theme.mono }
+        C.Action { text: Services.State.dnd ? "DND" : "Notes"; onClicked: Services.State.toggle("notifications", panel.screen) }
+        C.Action { text: "Controls"; onClicked: Services.State.toggle("dashboard", panel.screen) }
     }
 }

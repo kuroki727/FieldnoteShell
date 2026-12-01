@@ -14,6 +14,7 @@ command("SUPER + SHIFT + S", "shot area")
 command("SUPER + SHIFT + P", "shot screen")
 command("SUPER + SHIFT + E", "panel power")
 command("SUPER + SHIFT + R", "reload")
+command("SUPER + SHIFT + Q", "logout")
 bind("SUPER + Q", d.window.close())
 bind("SUPER + F", d.window.fullscreen({mode = "fullscreen", action = "toggle"}))
 bind("SUPER + M", d.window.fullscreen({mode = "maximized", action = "toggle"}))
@@ -21,8 +22,10 @@ bind("SUPER + V", d.window.float({action = "toggle"}))
 bind("SUPER + mouse:272", d.window.drag(), {mouse = true})
 bind("SUPER + mouse:273", d.window.resize(), {mouse = true})
 for n = 1, 9 do
-    bind("SUPER + " .. n, d.focus({workspace = tostring(n)}))
-    bind("SUPER + SHIFT + " .. n, d.window.move({workspace = tostring(n), follow = false}))
+    -- XKB keycodes for the physical number row (1–9).
+    local key = "code:" .. (n + 9)
+    bind("SUPER + " .. key, d.focus({workspace = n}))
+    bind("SUPER + SHIFT + " .. key, d.window.move({workspace = n, follow = false}))
 end
 for key, direction in pairs({Left = "l", Down = "d", Up = "u", Right = "r", H = "l", J = "d", K = "u", L = "r"}) do
     if key ~= "L" then bind("SUPER + " .. key, d.focus({direction = direction})) end

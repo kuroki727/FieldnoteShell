@@ -1,14 +1,22 @@
 #!/usr/bin/env bash
 set -eu
+umask 077
 [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] || exit 1
 root=$(cd -- "$(dirname -- "$(realpath -- "$0")")/.." && pwd)
+state=${XDG_STATE_HOME:-$HOME/.local/state}/fieldnote
+mkdir -p -- "$state"
+# The lock belongs to this compositor instance. Children must not inherit it.
+exec 9>"${XDG_RUNTIME_DIR:?}/hypr/$HYPRLAND_INSTANCE_SIGNATURE/fieldnote.lock"
+flock -n 9 || exit 0
+exec >"$state/session.log" 2>&1
+printf '[%s] Fieldnote session started (%s)\n' "$(date -Is)" "$HYPRLAND_INSTANCE_SIGNATURE"
 export XDG_CURRENT_DESKTOP=Hyprland
 dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE || true
-hypridle &
+hypridle 9>&- &
 idle=$!
-/usr/lib/hyprpolkitagent &
+/usr/lib/hyprpolkitagent 9>&- &
 agent=$!
-hyprsunset -c "$root/hypr/hyprsunset.conf" &
+hyprsunset -c "$root/hypr/hyprsunset.conf" 9>&- &
 sunset=$!
 shell=
 cleanup() {
@@ -21,8 +29,10 @@ export QT_QUICK_CONTROLS_STYLE=Basic
 if busctl --user --no-pager status org.freedesktop.Notifications >/dev/null 2>&1; then
     export FIELDNOTE_NOTIFICATIONS=0
 fi
-qs -p "$root/shell.qml" &
+qs --no-duplicate --no-color --log-times -p "$root/shell.qml" 9>&- &
 shell=$!
 # Keep the lock and idle policy alive if the interface fails to load.
-wait -n "$idle" "$shell" || true
+status=0
+wait -n -p stopped "$idle" "$shell" || status=$?
+printf '[%s] Session child %s exited with status %s\n' "$(date -Is)" "${stopped:-unknown}" "$status"
 if kill -0 "$idle" 2>/dev/null; then wait "$idle"; fi

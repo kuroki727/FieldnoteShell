@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import "../../components" as C
-import "../../services"
+import "../../services" as Services
 import "../../themes"
 
 C.Overlay {
@@ -14,19 +14,19 @@ C.Overlay {
         "Reboot": ["systemctl", "reboot"], "Shutdown": ["systemctl", "poweroff"]
     })
     function perform(name) {
-        if (name === "Lock" || name === "Logout") System.action(actions[name][0]);
-        else System.command(actions[name]);
-        State.view = "";
+        if (name === "Lock" || name === "Logout") Services.System.action(actions[name][0]);
+        else Services.System.command(actions[name]);
+        Services.State.view = "";
     }
 
     ColumnLayout {
         anchors { fill: parent; margins: 16 }
         focus: true
         Component.onCompleted: forceActiveFocus()
-        Keys.onEscapePressed: if (window.pending) window.pending = ""; else State.view = ""
+        Keys.onEscapePressed: if (window.pending) window.pending = ""; else Services.State.view = ""
         RowLayout {
             C.Label { Layout.fillWidth: true; text: "Power"; font.family: Theme.serif; font.pixelSize: 26 }
-            C.Action { text: "×"; Accessible.name: "Close"; onClicked: State.view = "" }
+            C.Action { text: "×"; Accessible.name: "Close"; onClicked: Services.State.view = "" }
         }
         Flow {
             Layout.fillWidth: true

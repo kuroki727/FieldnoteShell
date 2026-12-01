@@ -1,13 +1,13 @@
 import QtQuick
 import Quickshell.Io
 import "../../components" as C
-import "../../services"
+import "../../services" as Services
 
 C.Label {
     id: forecast
     property string report: ""
-    property string requestedCity: State.city
-    text: !State.city ? "Weather · Set a city in Settings" : ("Weather · " + (report || "Loading " + State.city + "…"))
+    property string requestedCity: Services.State.city
+    text: !Services.State.city ? "Weather · Set a city in Settings" : ("Weather · " + (report || "Loading " + Services.State.city + "…"))
     onRequestedCityChanged: refresh()
     Component.onCompleted: refresh()
 

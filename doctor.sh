@@ -9,6 +9,11 @@ while read -r line; do
         pacman -Q "$package" 2>/dev/null || { printf 'Missing package: %s\n' "$package"; missing=1; }
     done
 done < "$root/scripts/packages"
+printf '\nSession and Qt packages:\n'
+for package in ly qt6-base qt6-wayland; do
+    pacman -Q "$package" 2>/dev/null || true
+done
+printf 'Fieldnote session log: %s/session.log\n' "$state"
 printf '\nDisplay manager unit: '
 systemctl show display-manager.service -p Id -p ActiveState 2>/dev/null || printf 'unavailable\n'
 printf '\nWayland sessions:\n'

@@ -4,7 +4,7 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Hyprland
 import "../../components" as C
-import "../../services"
+import "../../services" as Services
 import "../../themes"
 
 C.Overlay {
@@ -19,11 +19,11 @@ C.Overlay {
         spacing: Theme.gap
         focus: true
         Component.onCompleted: forceActiveFocus()
-        Keys.onEscapePressed: State.view = ""
+        Keys.onEscapePressed: Services.State.view = ""
         RowLayout {
             Layout.fillWidth: true
             C.Label { Layout.fillWidth: true; text: "Fieldnote Settings"; font.family: Theme.serif; font.pixelSize: 28 }
-            C.Action { text: "×"; Accessible.name: "Close"; onClicked: State.view = "" }
+            C.Action { text: "×"; Accessible.name: "Close"; onClicked: Services.State.view = "" }
         }
         RowLayout {
             Layout.fillWidth: true
@@ -57,7 +57,7 @@ C.Overlay {
                         Layout.fillWidth: true
                         sourceComponent: [appearance, wallpaper, panel, display, audio, network, alerts, keyboard, animation, about][window.section]
                     }
-                    C.Label { Layout.fillWidth: true; text: State.panelError; color: Theme.error; visible: text !== "" }
+                    C.Label { Layout.fillWidth: true; text: Services.State.panelError; color: Theme.error; visible: text !== "" }
                 }
             }
         }
@@ -72,8 +72,8 @@ C.Overlay {
                     required property int index
                     required property string modelData
                     text: modelData
-                    selected: State.theme === index
-                    onClicked: State.theme = index
+                    selected: Services.State.theme === index
+                    onClicked: Services.State.theme = index
                 }
             }
         }
@@ -82,21 +82,21 @@ C.Overlay {
         id: wallpaper
         ColumnLayout {
             C.Label { text: "Absolute path to a local image" }
-            C.Field { id: path; text: State.wallpaper; Layout.fillWidth: true; onAccepted: applyWallpaper.clicked() }
+            C.Field { id: path; text: Services.State.wallpaper; Layout.fillWidth: true; onAccepted: applyWallpaper.clicked() }
             RowLayout {
                 C.Action {
                     id: applyWallpaper
                     text: "Apply"
                     enabled: path.text.startsWith("/")
-                    onClicked: State.wallpaper = path.text
+                    onClicked: Services.State.wallpaper = path.text
                 }
-                C.Action { text: "Use default"; onClicked: { State.wallpaper = ""; path.text = ""; } }
+                C.Action { text: "Use default"; onClicked: { Services.State.wallpaper = ""; path.text = ""; } }
             }
         }
     }
     Component {
         id: panel
-        C.Action { text: State.panel ? "Hide panel" : "Show panel"; onClicked: State.panel = !State.panel }
+        C.Action { text: Services.State.panel ? "Hide panel" : "Show panel"; onClicked: Services.State.panel = !Services.State.panel }
     }
     Component {
         id: display
@@ -114,42 +114,42 @@ C.Overlay {
     Component {
         id: audio
         ColumnLayout {
-            C.Label { text: System.output ? "Output volume" : "Audio output unavailable" }
-            C.Level { Layout.fillWidth: true; enabled: !!System.output; value: System.output?.volume ?? 0; onMoved: System.output.volume = value }
+            C.Label { text: Services.System.output ? "Output volume" : "Audio output unavailable" }
+            C.Level { Layout.fillWidth: true; enabled: !!Services.System.output; value: Services.System.output?.volume ?? 0; onMoved: Services.System.output.volume = value }
             C.Action {
-                text: System.microphone?.muted ? "Unmute microphone" : "Mute microphone"
-                enabled: !!System.microphone
-                onClicked: System.microphone.muted = !System.microphone.muted
+                text: Services.System.microphone?.muted ? "Unmute microphone" : "Mute microphone"
+                enabled: !!Services.System.microphone
+                onClicked: Services.System.microphone.muted = !Services.System.microphone.muted
             }
         }
     }
     Component {
         id: network
         ColumnLayout {
-            C.Action { text: System.wifi ? "Turn Wi-Fi off" : "Turn Wi-Fi on"; enabled: System.wifiAllowed; onClicked: System.toggleWifi() }
+            C.Action { text: Services.System.wifi ? "Turn Wi-Fi off" : "Turn Wi-Fi on"; enabled: Services.System.wifiAllowed; onClicked: Services.System.toggleWifi() }
             C.Label { text: "Forecast city" }
             C.Field {
                 id: city
                 Layout.fillWidth: true
-                text: State.city
-                maxLength: 100
+                text: Services.State.city
+                maximumLength: 100
                 placeholderText: "City name"
-                onAccepted: State.city = text.trim()
+                onAccepted: Services.State.city = text.trim()
             }
-            C.Action { text: "Save city"; onClicked: State.city = city.text.trim() }
+            C.Action { text: "Save city"; onClicked: Services.State.city = city.text.trim() }
         }
     }
     Component {
         id: alerts
-        C.Action { text: "Do Not Disturb"; selected: State.dnd; onClicked: State.dnd = !State.dnd }
+        C.Action { text: "Do Not Disturb"; selected: Services.State.dnd; onClicked: Services.State.dnd = !Services.State.dnd }
     }
     Component {
         id: keyboard
-        C.Label { text: "English / Russian   ·   Alt+Shift   ·   " + System.layout; font.family: Theme.mono }
+        C.Label { text: "English / Russian   ·   Alt+Shift   ·   " + Services.System.layout; font.family: Theme.mono }
     }
     Component {
         id: animation
-        C.Action { text: "Reduced motion"; selected: State.reducedMotion; onClicked: State.reducedMotion = !State.reducedMotion }
+        C.Action { text: "Reduced motion"; selected: Services.State.reducedMotion; onClicked: Services.State.reducedMotion = !Services.State.reducedMotion }
     }
     Component {
         id: about

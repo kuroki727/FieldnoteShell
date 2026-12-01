@@ -8,8 +8,8 @@ local function focus_external()
 end
 
 hl.on("hyprland.start", function()
-    focus_external()
     hl.exec_cmd('"${XDG_CONFIG_HOME:-$HOME/.config}/hypr/fieldnote-project/scripts/session-tools"')
+    focus_external()
 end)
 hl.on("monitor.added", function(monitor)
     if monitor.name == "HDMI-A-2" then focus_external() end

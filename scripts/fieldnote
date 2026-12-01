@@ -9,7 +9,12 @@ case ${1:-} in
     terminal) exec kitty --config "$root/kitty/fieldnote.conf" ;;
     files) exec env GTK_THEME=Adwaita:dark thunar ;;
     lock) if ! pgrep -xu "$(id -u)" hyprlock >/dev/null; then exec hyprlock; fi ;;
-    logout) exec hyprshutdown ;;
+    logout)
+        if command -v hyprshutdown >/dev/null && hyprshutdown --no-fork; then
+            exit 0
+        fi
+        exec hyprctl dispatch 'hl.dsp.exit()'
+        ;;
     shot)
         directory="$(xdg-user-dir PICTURES)/Screenshots"
         mkdir -p -- "$directory"
