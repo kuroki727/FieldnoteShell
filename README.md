@@ -18,6 +18,8 @@ Captured in a running Hyprland session. The Wallpaper Picker image is cropped to
 
 ![Wallpaper Picker search and palette preview](assets/screenshots/wallpaper-picker-preview.png)
 
+![Application Launcher with keyboard navigation](assets/screenshots/launcher.png)
+
 ## Features
 
 - Per-output panel and wallpaper, with workspace indicators, tray and a calendar.
