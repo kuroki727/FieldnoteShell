@@ -2,23 +2,52 @@
 
 *A warm, minimal desktop shell for Hyprland, powered by Quickshell and Chroma.*
 
+![Fieldnote Shell and Kitty above a misty Oregon forest](assets/screenshots/desktop.png)
+
 ## Introduction
 
 Fieldnote brings a slim panel, focused desktop menus and wallpaper-driven color to Hyprland. Its Pacific Northwest palette pairs charcoal, moss and warm paper tones with quiet transitions and room for the wallpaper to show through.
 
+## Dynamic Theming
+
+*Change your wallpaper. Let Chroma handle the colors.*
+
+Fieldnote uses its companion color engine, Chroma, to extract a semantic palette from each wallpaper. The panel, workspace indicators, menus and text ease into the new colors together. The optional Hyprland adapter updates the window borders.
+
+![Dynamic wallpaper-driven theming](assets/showcase/dynamic-theme.gif)
+
+[Full-resolution MP4](assets/showcase/dynamic-theme.mp4) · [Wallpaper credits and capture notes](docs/ASSETS.md#showcase-wallpapers)
+
+| Foggy Forest | Roadside Night |
+| --- | --- |
+| [![Foggy Forest with moss-green accents](assets/screenshots/themes/foggy-forest.png)](assets/screenshots/themes/foggy-forest.png) | [![Roadside Night with warm gold accents](assets/screenshots/themes/roadside-night.png)](assets/screenshots/themes/roadside-night.png) |
+| **Stillwater** | **Autumn Journal** |
+| [![Stillwater with cool blue accents](assets/screenshots/themes/stillwater.png)](assets/screenshots/themes/stillwater.png) | [![Autumn Journal with russet accents](assets/screenshots/themes/autumn-journal.png)](assets/screenshots/themes/autumn-journal.png) |
+
 ## Screenshots
 
-Captured in a running Hyprland session. The Wallpaper Picker image is cropped to the preview controls and swatches.
+| Launcher | Wallpaper Picker |
+| --- | --- |
+| [![Launcher search](assets/screenshots/launcher.png)](assets/screenshots/launcher.png) | [![Wallpaper Picker and generated swatches](assets/screenshots/wallpaper-picker-preview.png)](assets/screenshots/wallpaper-picker-preview.png) |
 
-![Appearance with the Old Paper preset](assets/screenshots/appearance-preset.png)
+<details>
+<summary>Appearance modes and desktop menus</summary>
 
-| [Dynamic](assets/screenshots/appearance-dynamic.png) | [Hybrid](assets/screenshots/appearance-hybrid.png) | [Custom](assets/screenshots/appearance-custom.png) |
-| --- | --- | --- |
-| ![Dynamic mode](assets/screenshots/appearance-dynamic.png) | ![Hybrid mode](assets/screenshots/appearance-hybrid.png) | ![Custom mode](assets/screenshots/appearance-custom.png) |
+| Dynamic | Preset |
+| --- | --- |
+| ![Dynamic mode](assets/screenshots/appearance-dynamic.png) | ![Preset mode with Old Paper](assets/screenshots/appearance-preset.png) |
+| **Hybrid** | **Custom** |
+| ![Hybrid mode](assets/screenshots/appearance-hybrid.png) | ![Custom mode](assets/screenshots/appearance-custom.png) |
+| **Calendar** | **Audio Mixer** |
+| ![Calendar menu](assets/screenshots/calendar.png) | ![Audio Mixer](assets/screenshots/audio.png) |
+| **Battery Menu** | **Notification Center** |
+| ![Battery menu](assets/screenshots/battery.png) | ![Notification Center with an example message](assets/screenshots/notifications.png) |
+| **Power Menu** | **Kitty ANSI palette** |
+| ![Power menu](assets/screenshots/power.png) | ![Kitty showing the sixteen ANSI colors](assets/screenshots/kitty-ansi.png) |
 
-![Wallpaper Picker search and palette preview](assets/screenshots/wallpaper-picker-preview.png)
+[Clean desktop](assets/screenshots/desktop-clean.png)
 
-![Application Launcher with keyboard navigation](assets/screenshots/launcher.png)
+</details>
 
 ## Features
 
