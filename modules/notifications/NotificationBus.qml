@@ -7,6 +7,12 @@ Scope {
     id: bus
     property bool available: Quickshell.env("FIELDNOTE_NOTIFICATIONS") !== "0"
     property var history: []
+    readonly property bool viewingHistory: Services.State.view === "notifications"
+    readonly property int unreadCount: history.filter(entry => entry.unread).length
+    onViewingHistoryChanged: if (viewingHistory) {
+        for (const entry of history) entry.unread = false;
+        history = [...history];
+    }
     property var pending: []
     property var toasts: []
 
@@ -22,6 +28,7 @@ Scope {
             body: notification.body,
             ref: notification,
             urgent,
+            unread: !viewingHistory && !notification.lastGeneration,
             expires: lifetime > 0 ? Date.now() + lifetime : 0,
             toastUntil: Date.now() + (lifetime > 0 ? Math.min(lifetime, 12000) : 9000)
         };

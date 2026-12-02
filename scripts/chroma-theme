@@ -1,0 +1,283 @@
+#!/usr/bin/env python3
+"""Fieldnote's CLI bridge. Chroma owns palette generation and color math."""
+import argparse
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HOME = Path.home()
+
+
+def xdg(variable, fallback):
+    path = Path(os.environ.get(variable, ""))
+    return path if path.is_absolute() else HOME / fallback
+
+
+STATE = xdg("XDG_STATE_HOME", ".local/state") / "fieldnote" / "theme"
+GENERATED = xdg("XDG_DATA_HOME", ".local/share") / "fieldnote" / "generated"
+DEFAULTS = {
+    "mode": "preset", "style": "field-notes", "preset": "field-notes",
+    "custom": ["#191916", "#24241F", "#E1D9C8", "#929B7C"],
+    "saturation": 50, "warmth": 50, "brightness": 50, "contrast": 50, "intensity": 50,
+    "automatic": True, "animate": True, "duration": 350,
+    "hyprland": False, "terminal": False, "lock": False, "gtk": False, "fuzzel": False,
+}
+TOKENS = """background backgroundAlt surface surfaceAlt surfaceElevated surfaceHover surfacePressed
+ foreground foregroundSecondary foregroundMuted foregroundDisabled accent accentHover accentPressed
+ accentMuted accentForeground accentSecondary border borderSubtle borderFocused selection
+ selectionForeground success warning error info shadow overlay scrim workspaceActive workspaceInactive
+ notificationUnread switchActive switchInactive slider progress listSelected windowActive windowInactive
+ lockForeground lockWarning lockError lockBorder""".split()
+
+
+def read(path):
+    try:
+        return json.loads(path.read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def color(value):
+    return isinstance(value, str) and re.fullmatch(r"#[a-fA-F0-9]{6}", value)
+
+
+def validate(document):
+    if not isinstance(document, dict) or document.get("version") != 1:
+        raise ValueError("Unsupported Chroma palette format")
+    colors = document.get("colors")
+    ansi = document.get("ansi")
+    if (not isinstance(document.get("name"), str) or not isinstance(colors, dict)
+            or not all(color(colors.get(key)) for key in TOKENS)
+            or not isinstance(ansi, list) or len(ansi) != 16 or not all(map(color, ansi))):
+        raise ValueError("Incomplete or invalid Chroma palette")
+    return document
+
+
+def settings(value):
+    if not isinstance(value, dict):
+        raise ValueError("Invalid appearance settings")
+    result = DEFAULTS | {key: value[key] for key in DEFAULTS if key in value}
+    for key, default in DEFAULTS.items():
+        if type(result[key]) is not type(default):
+            raise ValueError(f"Invalid setting: {key}")
+        if type(default) is int:
+            low, high = (0, 1000) if key == "duration" else (0, 100)
+            if not low <= result[key] <= high:
+                raise ValueError(f"{key} must be between {low} and {high}")
+    if result["mode"] not in ("dynamic", "preset", "hybrid", "custom"):
+        raise ValueError("Invalid theme mode")
+    if result["style"] not in ("field-notes", "natural", "muted", "vibrant", "monochrome", "deep-dark"):
+        raise ValueError("Invalid palette style")
+    if not re.fullmatch(r"[a-z0-9_-]{1,80}", result["preset"]):
+        raise ValueError("Invalid preset ID")
+    if len(result["custom"]) != 4 or not all(map(color, result["custom"])):
+        raise ValueError("Custom colors must use #RRGGBB")
+    return result
+
+
+def active():
+    for name in ("active.json", "previous.json"):
+        candidate = read(STATE / name)
+        try:
+            if isinstance(candidate, dict) and isinstance(candidate.get("wallpaper"), str):
+                validate(candidate.get("palette"))
+                settings(candidate.get("settings"))
+                return candidate
+        except ValueError:
+            pass
+    return None
+
+
+def atomic(path, content):
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as file:
+        temporary = Path(file.name)
+        try:
+            file.write(content.encode())
+            file.flush()
+            os.fsync(file.fileno())
+            file.close()
+            os.replace(temporary, path)
+            descriptor = os.open(path.parent, os.O_DIRECTORY)
+            try:
+                os.fsync(descriptor)
+            finally:
+                os.close(descriptor)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+
+def chroma(*arguments, input_text=None):
+    executable = (os.environ.get("FIELDNOTE_CHROMA") or shutil.which("chroma")
+                  or str(xdg("XDG_BIN_HOME", ".local/bin") / "chroma"))
+    output = subprocess.run([executable, "desktop", *arguments], capture_output=True, text=True, timeout=60, input=input_text)
+    if output.returncode:
+        raise ValueError(output.stderr.strip() or "Chroma failed")
+    return json.loads(output.stdout) if output.stdout else None
+
+
+def render(prefs, wallpaper):
+    arguments = ["render", "--mode", prefs["mode"], "--style", prefs["style"], "--preset", prefs["preset"]]
+    if wallpaper:
+        arguments += ["--image=" + wallpaper]
+    if prefs["mode"] == "custom":
+        arguments += ["--custom", *prefs["custom"]]
+    for key in ("saturation", "warmth", "brightness", "contrast", "intensity"):
+        arguments += ["--" + key, str(prefs[key])]
+    return validate(chroma(*arguments))
+
+
+def fragment(target, document):
+    colors = document["palette"]["colors"]
+    if target == "terminal":
+        values = {
+            "background": colors["background"], "foreground": colors["foreground"],
+            "cursor": colors["accent"], "selection_background": colors["selection"],
+            "selection_foreground": colors["selectionForeground"],
+        }
+        values.update({f"color{i}": value for i, value in enumerate(document["palette"]["ansi"])})
+        return "".join(f"{key} {value}\n" for key, value in values.items())
+    if target == "fuzzel":
+        values = {"background": "surface", "text": "foreground", "match": "accent",
+                  "selection": "selection", "selection-text": "selectionForeground",
+                  "selection-match": "accent", "border": "borderFocused"}
+        return "[colors]\n" + "".join(f"{key}={colors[role][1:]}ff\n" for key, role in values.items())
+    values = {"theme_bg_color": "background", "theme_base_color": "surface",
+              "theme_fg_color": "foreground", "theme_text_color": "foreground",
+              "theme_selected_bg_color": "selection", "theme_selected_fg_color": "selectionForeground",
+              "accent_color": "accent", "accent_bg_color": "accent", "accent_fg_color": "accentForeground"}
+    return "".join(f"@define-color {key} {colors[role]};\n" for key, role in values.items())
+
+
+def optional_adapters(document):
+    prefs = document["settings"]
+    colors = document["palette"]["colors"]
+    warnings = []
+    for target, filename in (("terminal", "kitty.conf"), ("gtk", "gtk.css"), ("fuzzel", "fuzzel.ini")):
+        try:
+            # Empty fragments leave an explicit user import safe when an adapter is off.
+            path = GENERATED / filename
+            if prefs[target] or path.exists():
+                atomic(path, fragment(target, document) if prefs[target] else "")
+        except OSError as error:
+            warnings.append(f"{target}: {error}")
+    if prefs["hyprland"] or (GENERATED / "hyprland.colors").exists():
+        enabled = prefs["hyprland"]
+        focused = colors["windowActive"][1:] if enabled else "929b7c"
+        unfocused = colors["windowInactive"][1:] if enabled else "41433a"
+        try:
+            atomic(GENERATED / "hyprland.colors", f"{focused}\n{unfocused}\n")
+            if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+                result = subprocess.run(["hyprctl", "eval",
+                    'hl.config({general = {'
+                    f'["col.active_border"] = "rgb({focused})", '
+                    f'["col.inactive_border"] = "rgb({unfocused})"'
+                    '}})'],
+                    capture_output=True, text=True, timeout=3)
+                if result.returncode or result.stdout.strip() != "ok":
+                    warnings.append("Hyprland did not confirm both border updates")
+        except (OSError, subprocess.SubprocessError) as error:
+            warnings.append(f"Hyprland: {error}")
+    return warnings
+
+
+def transaction(command, payload):
+    STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with (STATE / "operation.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        previous = active()
+        if command == "rollback":
+            candidate = read(STATE / "previous.json")
+            if not isinstance(candidate, dict) or not isinstance(candidate.get("wallpaper"), str):
+                raise ValueError("No previous theme available")
+            validate(candidate.get("palette"))
+            candidate["settings"] = settings(candidate.get("settings"))
+        else:
+            supplied = payload["settings"]
+            if command == "apply" and previous and isinstance(supplied, dict):
+                supplied = previous["settings"] | supplied
+            prefs = settings(supplied)
+            wallpaper = payload.get("wallpaper", (previous or {}).get("wallpaper", ""))
+            if not isinstance(wallpaper, str):
+                raise ValueError("Invalid wallpaper path")
+            palette = (render(prefs, wallpaper) if command == "apply" else validate(payload["palette"]))
+            candidate = {"settings": prefs, "wallpaper": wallpaper, "palette": palette}
+        if candidate != read(STATE / "active.json"):
+            if previous and candidate["palette"] != previous["palette"]:
+                atomic(STATE / "previous.json", json.dumps(previous))
+            atomic(STATE / "active.json", json.dumps(candidate))
+        if active() != candidate:
+            raise OSError("Could not verify the committed theme")
+        return {"document": candidate, "warnings": optional_adapters(candidate)}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=["catalog", "render", "commit", "apply", "rollback",
+                        "clear-cache", "export", "import", "lock-config"])
+    parser.add_argument("argument", nargs="?")
+    args = parser.parse_args()
+    command, argument = args.command, args.argument
+    if command == "catalog":
+        return chroma("catalog")
+    if command == "clear-cache":
+        return chroma("clear-cache")
+    if command == "export":
+        document = active()
+        if not document:
+            raise ValueError("No active theme")
+        path = Path(argument)
+        # Exports are user files, never silently replaced.
+        with path.open("x") as output:
+            json.dump({"version": 1, "settings": document["settings"], "palette": document["palette"]}, output, indent=2)
+        return None
+    if command == "import":
+        imported = read(Path(argument))
+        if not isinstance(imported, dict) or imported.get("version") != 1:
+            raise ValueError("Unsupported appearance export")
+        previous = active() or {}
+        prefs = settings(imported.get("settings"))
+        # Adapter activation is local to this machine.
+        for key in ("hyprland", "terminal", "lock", "gtk", "fuzzel"):
+            prefs[key] = previous.get("settings", {}).get(key, False)
+        palette = validate(imported.get("palette"))
+        chroma("validate", input_text=json.dumps(palette))
+        return transaction("commit", {"settings": prefs, "palette": palette,
+                                      "wallpaper": previous.get("wallpaper", "")})
+    if command == "lock-config":
+        document = active()
+        if not document or not document["settings"].get("lock"):
+            return None
+        colors = document["palette"]["colors"]
+        path = Path(argument)
+        replacements = {"141310": "scrim", "ded6c4": "lockForeground", "e6ba73": "lockWarning",
+                        "efb29a": "lockWarning", "7e8968": "lockBorder",
+                        "211f1b": "scrim", "c58f7a": "lockError"}
+        lines = re.sub(r"(?m)^([ 	]*[a-z_]*color[ 	]*=[ 	]*)rgb\(([a-f0-9]{6})\)$",
+                       lambda match: match[1] + "rgb(" + colors[replacements[match[2]]][1:] + ")"
+                       if match[2] in replacements else match[0], path.read_text())
+        lines = re.sub(r"(?m)^([ 	]*brightness[ 	]*=[ 	]*)0\.75$", r"\g<1>0.28", lines)
+        atomic(path, lines)
+        return None
+    if command == "rollback":
+        return transaction(command, {})
+    payload = json.loads(argument)
+    if command == "render":
+        return render(settings(payload["settings"]), payload.get("wallpaper", ""))
+    return transaction(command, payload)
+
+
+if __name__ == "__main__":
+    try:
+        result = main()
+        if result is not None:
+            print(json.dumps(result, ensure_ascii=False))
+    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as error:
+        print(f"Fieldnote Chroma: {error}", file=sys.stderr)
+        sys.exit(1)

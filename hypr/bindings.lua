@@ -6,9 +6,9 @@ local function command(key, args, flags)
 end
 command("SUPER + Return", "terminal")
 command("SUPER + D", "panel launcher")
+command("SUPER + code:25", "panel wallpaper")
 command("SUPER + E", "files")
 command("SUPER + N", "panel notifications")
-command("SUPER + A", "panel dashboard")
 command("SUPER + L", "lock")
 command("SUPER + SHIFT + S", "shot area")
 command("SUPER + SHIFT + P", "shot screen")
@@ -16,7 +16,9 @@ command("SUPER + SHIFT + E", "panel power")
 command("SUPER + SHIFT + R", "reload")
 command("SUPER + SHIFT + Q", "logout")
 bind("SUPER + Q", d.window.close())
-bind("SUPER + F", d.window.fullscreen({mode = "fullscreen", action = "toggle"}))
+-- Use the physical F key in both groups (evdev 33, XKB 41).
+bind("SUPER + code:41", d.window.float({action = "toggle"}))
+bind("SUPER + SHIFT + code:41", d.window.fullscreen({mode = "fullscreen", action = "toggle"}))
 bind("SUPER + M", d.window.fullscreen({mode = "maximized", action = "toggle"}))
 bind("SUPER + V", d.window.float({action = "toggle"}))
 bind("SUPER + mouse:272", d.window.drag(), {mouse = true})
@@ -31,6 +33,13 @@ for key, direction in pairs({Left = "l", Down = "d", Up = "u", Right = "r", H = 
     if key ~= "L" then bind("SUPER + " .. key, d.focus({direction = direction})) end
     bind("SUPER + SHIFT + " .. key, d.window.move({direction = direction}))
 end
+for key, offset in pairs({
+    Left = {-24, 0}, Down = {0, 24}, Up = {0, -24}, Right = {24, 0},
+}) do
+    bind("SUPER + CTRL + " .. key, d.window.resize({x = offset[1], y = offset[2], relative = true}), {repeating = true})
+end
+bind("SUPER + CTRL + SHIFT + Left", d.window.move({monitor = "l"}))
+bind("SUPER + CTRL + SHIFT + Right", d.window.move({monitor = "r"}))
 command("XF86AudioRaiseVolume", "volume up", {repeating = true, locked = true})
 command("XF86AudioLowerVolume", "volume down", {repeating = true, locked = true})
 command("XF86AudioMute", "volume mute", {locked = true})

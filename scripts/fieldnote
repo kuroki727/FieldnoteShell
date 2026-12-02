@@ -2,13 +2,98 @@
 set -euo pipefail
 [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] || exit 1
 root=$(cd -- "$(dirname -- "$(realpath -- "$0")")/.." && pwd)
-ipc() { qs ipc -p "$root/shell.qml" call fieldnote "$@"; }
+source "$root/scripts/shell-path.sh"
+theme_data=${XDG_DATA_HOME:-}
+[[ $theme_data == /* ]] || theme_data=$HOME/.local/share
+theme_generated=$theme_data/fieldnote/generated
+ipc() {
+    local instance selected=$shell_config
+    if instance=$(find_shell); then selected=$(jq -er .config_path <<<"$instance"); fi
+    qs ipc -p "$selected" call fieldnote "$@"
+}
+prepare_hyprlock() {
+    local config=$1 directory=$2 wallpaper output index background
+    local -a wallpapers=()
+    mapfile -d '' -t wallpapers < <(jq --raw-output0 '
+        (.wallpaper | if type == "string" then . else "" end),
+        ((.wallpapersByOutput // {}) | to_entries[] | .key,
+            (.value | if type == "string" then . else "" end))
+    ' "${XDG_CONFIG_HOME:-$HOME/.config}/fieldnote/settings.json" 2>/dev/null)
+    wallpaper=${wallpapers[0]:-}
+    if [[ $wallpaper == /* && -f $wallpaper && -r $wallpaper ]]; then
+        ln -s -- "$wallpaper" "$directory/wallpaper" || return 1
+        sed "s@^    path =.**@    path = $directory/wallpaper@" \
+            "$config" > "$directory/config" || return 1
+    else
+        cp -- "$config" "$directory/config" || return 1
+    fi
+    background=$(sed -n '/^background {$/,/^}$/p' "$config") || return 1
+    for ((index = 1; index + 1 < ${#wallpapers[@]}; index += 2)); do
+        output=${wallpapers[index]}
+        wallpaper=${wallpapers[index + 1]}
+        if [[ $output =~ ^[[:alnum:]_-]+$ && $wallpaper == /* && -f $wallpaper && -r $wallpaper ]]; then
+            ln -s -- "$wallpaper" "$directory/wallpaper-$index" || return 1
+            sed -e "s@^    monitor =.*@    monitor = $output@" \
+                -e "s@^    path =.**@    path = $directory/wallpaper-$index@" \
+                -e 's@^    zindex = .*@    zindex = -1@' <<<"$background" >>"$directory/config" || return 1
+        fi
+    done
+}
+
+run_hyprlock() {
+    local config=${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprlock.conf
+    if [[ -r $config ]] && command -v jq >/dev/null &&
+        lock_config_dir=$(mktemp -d -- "$1/hyprlock.XXXXXXXX"); then
+        trap 'rm -rf -- "$lock_config_dir"' EXIT
+        if prepare_hyprlock "$config" "$lock_config_dir"; then
+            "$root/scripts/chroma-theme" lock-config "$lock_config_dir/config" || true
+            hyprlock --config "$lock_config_dir/config"
+            return
+        fi
+    fi
+    hyprlock
+}
 case ${1:-} in
     panel) ipc toggle "$2" ;;
     reload) ipc reload ;;
-    terminal) exec kitty --config "$root/kitty/fieldnote.conf" ;;
+    appearance) ipc toggle appearance ;;
+    terminal)
+        configs=(--config "$root/kitty/fieldnote.conf")
+        if [[ -s $theme_generated/kitty.conf ]]; then configs+=(--config "$theme_generated/kitty.conf"); fi
+        exec kitty "${configs[@]}" ;;
     files) exec env GTK_THEME=Adwaita:dark thunar ;;
-    lock) if ! pgrep -xu "$(id -u)" hyprlock >/dev/null; then exec hyprlock; fi ;;
+    lock)
+        # Hold one mutex for both backends across the entire foreground lock.
+        umask 077
+        runtime=${XDG_RUNTIME_DIR:?}/hypr/$HYPRLAND_INSTANCE_SIGNATURE
+        exec 9>"$runtime/fieldnote-locker.lock"
+        flock -n 9 || exit 0
+        # Also respect a Hyprlock started outside this launcher.
+        if pgrep -xu "$(id -u)" hyprlock >/dev/null; then exit 0; fi
+        locker=${2:-}
+        if [[ -z $locker && -f ${XDG_CONFIG_HOME:-$HOME/.config}/fieldnote/quickshell-lock ]]; then
+            locker=quickshell
+        fi
+        case $locker in
+            quickshell)
+                if [[ -r /etc/pam.d/hyprlock ]] && command -v qs >/dev/null; then
+                    state=${XDG_STATE_HOME:-$HOME/.local/state}/fieldnote
+                    mkdir -p -- "$state"
+                    ulimit -c 0
+                    printf '[%s] Starting experimental Fieldnote locker\n' "$(date -Is)" >>"$state/locker.log"
+                    # A process failure after requesting session-lock is fail-closed.
+                    # Never start a second backend after a Wayland lock request.
+                    exec env FIELDNOTE_LOCK_ARMED=1 QT_QPA_PLATFORM=wayland QT_QUICK_CONTROLS_STYLE=Basic \
+                        QS_DISABLE_FILE_WATCHER=1 QS_DISABLE_CRASH_HANDLER=1 \
+                        qs --no-duplicate --no-color --log-times -p "$root/lock.qml" >>"$state/locker.log" 2>&1
+                fi
+                [[ ${2:-} != quickshell ]] || exit 1
+                ;;
+            ""|hyprlock) ;;
+            *) exit 2 ;;
+        esac
+        run_hyprlock "$runtime"
+        ;;
     logout)
         if command -v hyprshutdown >/dev/null && hyprshutdown --no-fork; then
             exit 0
@@ -42,7 +127,7 @@ case ${1:-} in
         ;;
     brightness)
         case $2 in up) delta=5%+ ;; down) delta=5%- ;; *) exit 2 ;; esac
-        brightnessctl -q -c backlight -n 1 set "$delta"
+        brightnessctl -q -c backlight set "$delta"
         ;;
     *) exit 2 ;;
 esac

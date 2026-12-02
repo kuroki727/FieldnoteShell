@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+fail() { printf '%s\n' "$*" >&2; exit 1; }
+[[ $# == 5 && $1 =~ ^BAT[01]$ ]] || fail 'Unsupported battery.'
+battery=$1
+shift
+for number; do [[ $number =~ ^(0|[1-9][0-9]{0,2})$ ]] || fail 'Thresholds must be integers.'; done
+start=$1 end=$2 expectedStart=$3 expectedEnd=$4
+((start < end && end <= 100)) || fail 'Use 0–99 for Start and a higher Stop value up to 100.'
+if systemctl is-active --quiet tlp.service; then fail 'Charge thresholds are managed by TLP.'; fi
+
+base=/sys/class/power_supply/$battery
+startFile=$base/charge_control_start_threshold
+endFile=$base/charge_control_end_threshold
+[[ -r $startFile && -r $endFile ]] || fail 'Charge thresholds are unavailable.'
+read -r oldStart < "$startFile"
+read -r oldEnd < "$endFile"
+[[ $expectedStart == "$oldStart" && $expectedEnd == "$oldEnd" ]] ||
+    fail 'Thresholds changed externally. Review the current values before trying again.'
+
+write_value() {
+    local file=$1 value=$2
+    if [[ -w $file ]]; then
+        printf '%s\n' "$value" > "$file"
+    else
+        printf '%s\n' "$value" | pkexec --disable-internal-agent /usr/bin/tee "$file" >/dev/null
+    fi
+}
+
+# Keep the intermediate pair valid even when both limits move in the same direction.
+if ((start >= oldEnd)); then
+    write_value "$endFile" "$end" || fail 'Could not change Stop. Check authorization and driver limits.'
+    write_value "$startFile" "$start" || fail 'Stop was written. Start was rejected. Review the current limits.'
+else
+    if ((start != oldStart)); then
+        write_value "$startFile" "$start" || fail 'Could not change Start. Check authorization and driver limits.'
+    fi
+    if ((end != oldEnd)); then
+        write_value "$endFile" "$end" || fail 'Stop was rejected. Review the current limits.'
+    fi
+fi
+[[ $(<"$startFile") == "$start" && $(<"$endFile") == "$end" ]] ||
+    fail 'The driver returned different limits. Review the current values.'

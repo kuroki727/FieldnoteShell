@@ -21,15 +21,14 @@ Rectangle {
                 Layout.fillWidth: true
                 text: note.entry.application
                 color: note.entry.urgent ? Theme.error : Theme.copper
-                font.family: Theme.mono
-                font.pixelSize: 11
+                font.pixelSize: Theme.secondarySize
             }
             C.Action { text: "×"; Accessible.name: "Dismiss"; onClicked: note.dismiss() }
         }
         C.Label {
             Layout.fillWidth: true
             text: note.entry.summary
-            font.bold: true
+            font.weight: Theme.headingWeight
         }
         C.Label {
             Layout.fillWidth: true

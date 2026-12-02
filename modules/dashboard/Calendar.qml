@@ -17,8 +17,8 @@ ColumnLayout {
             text: Qt.formatDate(calendar.month, "MMMM yyyy")
             horizontalAlignment: Text.AlignHCenter
             Layout.fillWidth: true
-            font.family: Theme.serif
-            font.pixelSize: 20
+            font.family: Theme.prose
+            font.pixelSize: Theme.headingSize
         }
         C.Action { text: "›"; Accessible.name: "Next month"; onClicked: calendar.step(1) }
     }
@@ -43,7 +43,7 @@ ColumnLayout {
             text: model.day
             color: model.today ? Theme.copper : model.month === calendar.month.getMonth() ? Theme.ink : Theme.secondary
             opacity: model.month === calendar.month.getMonth() ? 1 : 0.58
-            font.bold: model.today
+            font.weight: model.today ? Theme.headingWeight : Theme.regularWeight
             font.family: Theme.mono
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter

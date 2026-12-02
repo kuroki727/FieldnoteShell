@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+
+[[ $# == 3 && $1 == /* && -f $1 && $2 =~ ^[1-9][0-9]{0,3}$ && $3 =~ ^[1-9][0-9]{0,3}$ ]] || exit 2
+source=$1
+width=$2
+height=$3
+((width <= 1920 && height <= 1920)) || exit 2
+cache=${XDG_CACHE_HOME:-$HOME/.cache}/fieldnote/lock-background
+mkdir -p -- "$cache"
+
+version=$(stat -Lc '%d:%i:%s:%y:%z' -- "$source")
+key=$(printf '%s\0' gaussian-v1 "$source" "$version" "$width" "$height" | sha256sum)
+target=$cache/${key%% *}.jpg
+if [[ ! -s $target ]]; then
+    temp=$(mktemp -- "$cache/.render-XXXXXXXX")
+    trap 'rm -f -- "$temp"' EXIT
+    geometry=${width}x${height}
+    magick -limit thread 2 '-[0]' -auto-orient -colorspace sRGB -resize "${geometry}^" \
+        -gravity center -background '#141310' -alpha remove -alpha off -extent "$geometry" \
+        -virtual-pixel edge -blur 0x12 -strip -quality 91 "jpeg:$temp" < "$source"
+    [[ $(stat -Lc '%d:%i:%s:%y:%z' -- "$source") == "$version" ]] || exit 1
+    mv -fT -- "$temp" "$target"
+fi
+printf '%s\n' "$target"

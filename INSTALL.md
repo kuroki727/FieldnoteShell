@@ -1,0 +1,51 @@
+# Installation and configuration
+
+## Install or roll back
+
+On Arch Linux, review [the package list](scripts/packages) and run `./install.sh` as your desktop user. The normal command checks installed packages. The explicit `--packages` option invokes `sudo pacman -Syu --needed` and can upgrade the system. The `--stage` option prepares the links and snapshots while skipping package installation and checks.
+
+Run installation outside Hyprland if you want to avoid changing the config watched by an active session. Keep the checkout in place after installation. The installer manages five entries under `${XDG_CONFIG_HOME:-$HOME/.config}`:
+
+- `hypr/fieldnote-project` points to the checkout.
+- `hypr/hyprland.lua` loads the Fieldnote Lua modules through that link.
+- `hypr/hypridle.conf` and `hypr/hyprlock.conf` configure the idle daemon and default locker.
+- `xdg-desktop-portal/hyprland-portals.conf` configures the portal backend.
+
+The installer warns before replacing existing entries and saves the originals under `${XDG_STATE_HOME:-$HOME/.local/state}/fieldnote/original`. It refuses to replace real directories or overwrite entries changed since installation on a repeat run. The user's existing Fieldnote settings are retained.
+
+Verify the config with `Hyprland --verify-config --config "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.lua"`, then start a Hyprland session. The included profile has a generic output rule and explicit examples for `eDP-1` and `HDMI-A-2` in `hypr/monitors.lua`. Review the output layout and the focus rule in `hypr/autostart.lua` for your displays before using this profile. The input profile enables US and Russian layouts by default.
+
+From outside the Hyprland session, run `./rollback.sh` or `./uninstall.sh`. Rollback checks link ownership before restoring the originals. The repository, personal settings, packages and archived snapshot are retained.
+
+## Configuration
+
+A fresh installation can start with defaults. The shell reads `${XDG_CONFIG_HOME:-$HOME/.config}/fieldnote/settings.json`. This example contains only general defaults:
+
+```json
+{
+  "panel": true,
+  "reducedMotion": false,
+  "wallpaperDirectory": "Pictures/wallpapers",
+  "wallpaper": "",
+  "wallpapersByOutput": {}
+}
+```
+
+`wallpaperDirectory` accepts an absolute path or a path relative to the home directory. Set `wallpaper` to an absolute image path, or leave it empty to use the project fallback. Map Hyprland output names to absolute image paths in `wallpapersByOutput` for per-output overrides. Wallpaper Picker applies a common image and clears those overrides. `interfaceFontFile` can optionally point to a local font file. Launcher favorites and recent applications are maintained locally by the shell.
+
+Appearance preferences and palettes are stored separately under XDG State. Use the Appearance UI to choose the mode, preset, style, controls, transition and adapters. For engine detection, installation and the full file paths, see [Chroma Integration](README.md#chroma-integration) and [Configuration](README.md#configuration).
+
+### External adapters
+
+Enable adapters in **Appearance → Integrations**, then press **Apply**.
+
+- Hyprland uses the generated border colors immediately through IPC and reads them again when loading `hypr/appearance.lua`.
+- Kitty automatically uses the generated fragment at the next launch through `./scripts/fieldnote terminal`. Other Kitty profiles can include the generated `kitty.conf` explicitly.
+- Hyprlock uses a temporary configuration at the next lock through Fieldnote. The base file remains in `hypr/hyprlock.conf`.
+- GTK and Fuzzel require manual imports. Use the absolute path to the generated `gtk.css` in the relevant GTK stylesheet, or add an `include` for the generated `fuzzel.ini` in your Fuzzel config.
+
+## Session recovery
+
+Use `./scripts/fieldnote reload` for a running Fieldnote instance. If the session manager is absent, `./scripts/session-tools` starts it from the current Hyprland session. The session log is at `${XDG_STATE_HOME:-$HOME/.local/state}/fieldnote/session.log`.
+
+Hyprlock is the default backend. The experimental Quickshell locker requires Wayland session-lock, PAM and `/etc/pam.d/hyprlock`. Use `./scripts/fieldnote panel lock-preview` for a visual preview. Test authenticated locking in an isolated session before opting in.

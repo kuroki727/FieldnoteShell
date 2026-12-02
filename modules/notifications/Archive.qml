@@ -5,26 +5,30 @@ import "../../components" as C
 import "../../services" as Services
 import "../../themes"
 
-C.Overlay {
+C.ManagedPopup {
     id: window
     required property var bus
     implicitWidth: Math.min(425, screen?.width ?? 425)
     implicitHeight: Math.min(530, (screen?.height ?? 700) - 70)
-    anchors.right: true
+    anchors.right: anchorX < 0
     margins.right: 12
 
     ColumnLayout {
         anchors { fill: parent; margins: 13 }
         focus: true
         Component.onCompleted: forceActiveFocus()
-        Keys.onEscapePressed: Services.State.view = ""
+        Keys.onEscapePressed: window.closePopup()
         RowLayout {
             Layout.fillWidth: true
-            C.Label { Layout.fillWidth: true; text: "Notifications"; font.family: Theme.serif; font.pixelSize: 25 }
+            C.Label { Layout.fillWidth: true; text: "Notifications"; font.family: Theme.prose; font.pixelSize: Theme.headingSize }
             C.Action { text: "Clear"; enabled: window.bus.history.length > 0; onClicked: window.bus.clear() }
-            C.Action { text: "×"; Accessible.name: "Close"; onClicked: Services.State.view = "" }
+            C.Action { text: "×"; Accessible.name: "Close"; onClicked: window.closePopup() }
         }
-        C.Action { text: "Do Not Disturb"; selected: Services.State.dnd; onClicked: Services.State.dnd = !Services.State.dnd }
+        C.Action {
+            text: Services.State.dnd ? qsTr("Do Not Disturb · On") : qsTr("Do Not Disturb · Off")
+            selected: Services.State.dnd
+            onClicked: Services.State.dnd = !Services.State.dnd
+        }
         C.Label { text: window.bus.available ? "No notifications" : "Another service owns desktop notifications"; visible: !window.bus.history.length; color: Theme.secondary }
         ListView {
             id: archive

@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import "../../components" as C
-import "../../services"
+import "../../services" as Services
 import "../../themes"
 
 PanelWindow {
@@ -15,6 +15,7 @@ PanelWindow {
     implicitHeight: 62
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     WlrLayershell.namespace: "fieldnote-osd"
     mask: Region {}
     Rectangle {
@@ -23,23 +24,27 @@ PanelWindow {
         radius: Theme.radius
         border.color: Theme.border
         ColumnLayout {
-            anchors { fill: parent; margins: 12 }
-            C.Label {
+            anchors { fill: parent; margins: Theme.inset }
+            RowLayout {
                 Layout.fillWidth: true
-                text: System.osd + (System.osdValue >= 0 ? "  " + Math.round(System.osdValue * 100) + "%" : "")
-                font.family: Theme.mono
+                C.Label { Layout.fillWidth: true; text: Services.System.osd }
+                C.Label {
+                    visible: Services.System.osdValue >= 0
+                    text: Math.round(Services.System.osdValue * 100) + "%"
+                    font.family: Theme.mono
+                }
             }
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 4
                 radius: 2
                 color: Theme.border
-                visible: System.osdValue >= 0
+                visible: Services.System.osdValue >= 0
                 Rectangle {
-                    width: parent.width * Math.min(1, Math.max(0, System.osdValue))
+                    width: parent.width * Math.min(1, Math.max(0, Services.System.osdValue))
                     height: parent.height
                     radius: parent.radius
-                    color: Theme.moss
+                    color: Theme.progress
                 }
             }
         }

@@ -1,6 +1,6 @@
 hyprland quickshell hyprlock hypridle hyprshutdown
 xorg-xwayland xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
-pipewire pipewire-pulse wireplumber hyprpolkitagent upower
+pipewire pipewire-pulse wireplumber libpulse hyprpolkitagent upower
 bluez bluez-utils brightnessctl hyprsunset curl grim slurp wl-clipboard playerctl
-thunar tumbler gvfs kitty libnotify jq xdg-user-dirs
-ttf-jetbrains-mono ttf-ibm-plex gnu-free-fonts adwaita-icon-theme
+thunar tumbler gvfs python-gobject kitty libnotify jq xdg-user-dirs imagemagick
+adwaita-fonts ttf-jetbrains-mono ttf-ibm-plex gnu-free-fonts adwaita-icon-theme qt6-svg

@@ -9,10 +9,13 @@ TextField {
     selectedTextColor: Theme.ground
     placeholderTextColor: Theme.secondary
     font.family: Theme.prose
-    padding: 8
+    font.pixelSize: Theme.bodySize
+    font.weight: Theme.regularWeight
+    padding: Theme.gap
     background: Rectangle {
         radius: Theme.radius
         color: Theme.raised
+        border.width: Theme.stroke
         border.color: field.activeFocus ? Theme.moss : Theme.border
     }
 }

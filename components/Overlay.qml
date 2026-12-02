@@ -7,6 +7,8 @@ PanelWindow {
     id: window
     default property alias panelContent: paper.data
     property bool keyboard: true
+    property real surfaceOpacity: 1
+    property real surfaceRadius: Theme.radius
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "fieldnote-panel"
     WlrLayershell.keyboardFocus: keyboard ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
@@ -18,8 +20,10 @@ PanelWindow {
     Rectangle {
         id: paper
         anchors.fill: parent
-        radius: Theme.radius
+        radius: window.surfaceRadius
         color: Theme.surface
+        opacity: window.surfaceOpacity
+        border.width: Theme.stroke
         border.color: Theme.border
     }
 }

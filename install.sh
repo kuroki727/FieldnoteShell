@@ -14,16 +14,32 @@ if [[ $mode != --stage ]] && ! pacman -Q "${packages[@]}" >/dev/null; then
     exit 1
 fi
 lock_install
+chroma_bin=${FIELDNOTE_CHROMA:-$(command -v chroma || true)}
+chroma_bin=${chroma_bin:-${XDG_BIN_HOME:-$HOME/.local/bin}/chroma}
+if "$chroma_bin" desktop render --help >/dev/null 2>&1; then
+    printf "Chroma desktop palette interface available.\n"
+else
+    printf "Chroma desktop palette interface unavailable. Fieldnote will use its fallback palette. See README.md.\n" >&2
+fi
+mkdir -p -m 700 -- "$state/theme"
 backup="$state/original"
 managed="$state/managed"
-mkdir -p -- "$config"/{hypr,fieldnote,xdg-desktop-portal} "$managed" "$backup/files"
-for directory in "$config/hypr" "$config/fieldnote" "$config/xdg-desktop-portal"; do
+for directory in "$config/hypr" "$config/fieldnote" "$config/xdg-desktop-portal" "$managed" "$backup" "$backup/files"; do
     if [[ -L $directory ]]; then printf 'Refusing linked configuration directory %s\n' "$directory" >&2; exit 1; fi
 done
+for rel in "${layouts[@]}"; do
+    dest="$config/$rel"
+    if [[ -d $dest && ! -L $dest ]]; then
+        printf 'Refusing to replace directory %s\n' "$dest" >&2
+        exit 1
+    fi
+done
+mkdir -p -- "$config"/{hypr,fieldnote,xdg-desktop-portal} "$managed" "$backup/files"
 # Snapshot every path that is about to be managed before replacing any of them.
 if [[ ! -f $backup/ready ]]; then
     for rel in "${layouts[@]}"; do
         if present "$config/$rel"; then
+            printf 'Backing up %s before replacing it with a Fieldnote link.\n' "$config/$rel" >&2
             mkdir -p -- "$backup/files/${rel%/*}"
             cp -aT -- "$config/$rel" "$backup/files/$rel"
         fi
@@ -54,13 +70,6 @@ while IFS= read -r line; do
 done < "$root/hypr/hyprlock.conf" > "$temp/hyprlock.conf"
 mv -fT -- "$temp/hyprland.lua" "$managed/hyprland.lua"
 mv -fT -- "$temp/hyprlock.conf" "$managed/hyprlock.conf"
-for i in "${!layouts[@]}"; do
-    dest="$config/${layouts[i]}"
-    if [[ -d $dest && ! -L $dest ]]; then
-        printf 'Refusing to replace directory %s\n' "$dest" >&2
-        exit 1
-    fi
-done
 for i in "${!layouts[@]}"; do
     dest="$config/${layouts[i]}"
     owned "$dest" "${sources[i]}" && continue

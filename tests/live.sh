@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
-config=$1/shell.qml
+root=$1
+source "$root/scripts/shell-path.sh"
+config=$shell_config
+if instance=$(find_shell); then config=$(jq -er .config_path <<<"$instance"); fi
 ipc() { timeout 3 qs ipc -p "$config" call fieldnote "$@"; }
 logs() { qs log --no-color -p "$config"; }
 new_logs() { logs | tail -n "+$((baseline + 1))"; }
@@ -23,11 +26,7 @@ if [[ $instances == "No running instances"* ]]; then instances='[]'; fi
 count=$(jq -er 'if type == "array" then length else error("Expected an instance list") end' <<<"$instances")
 baseline=0
 if ((count == 0)); then
-    export QT_QUICK_CONTROLS_STYLE=Basic
-    if busctl --user status org.freedesktop.Notifications >/dev/null 2>&1; then
-        export FIELDNOTE_NOTIFICATIONS=0
-    fi
-    qs --no-duplicate --daemonize -p "$config"
+    setsid --fork "$1/scripts/session-tools" </dev/null >/dev/null 2>&1
 else
     baseline=$(logs | wc -l)
     ipc reload
@@ -44,7 +43,7 @@ overlay_visible() {
     hyprctl -j layers | jq -e --argjson pid "$pid" '
         any(.[] | .levels[][]; .namespace == "fieldnote-panel" and .pid == $pid and .w > 0 and .h > 0)' >/dev/null
 }
-for view in launcher dashboard calendar notifications settings power; do
+for view in launcher calendar notifications power battery wallpaper wifi bluetooth ethernet audio brightness lock-preview audio audio audio; do
     ipc toggle "$view"
     ipc status | grep -E " · $view$"
     for ((attempt = 0; attempt < 20; attempt++)); do

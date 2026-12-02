@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export LC_ALL=C
+fail() { printf '%s\n' "$*" >&2; exit 1; }
+
+case ${1:-} in
+    snapshot)
+        sinks=$(pactl -f json list sinks)
+        sources=$(pactl -f json list sources)
+        cards=$(pactl -f json list cards)
+        info=$(pactl -f json info)
+        jq -n --argjson sinks "$sinks" --argjson sources "$sources" --argjson cards "$cards" --argjson info "$info" \
+            '{sinks:$sinks,sources:$sources,cards:$cards,info:$info}'
+        ;;
+    port)
+        [[ $# == 5 && ( $2 == sink || $2 == source ) ]] || fail 'Invalid audio destination.'
+        type=$2 card=$3 port=$4 profile=$5
+        cards=$(pactl -f json list cards)
+        card_info=$(jq -ce --arg card "$card" '.[] | select(.name == $card)' <<<"$cards") ||
+            fail 'That audio card is no longer available.'
+        # pactl uses keyed objects for card ports and arrays for endpoint ports.
+        lookup='def entry($name):
+            if type == "array" then first(.[] | select(.name == $name)) // null else .[$name] end;
+            def available:
+                . as $state | [false, 0, "no", "not available", "unavailable", "false"] | index($state) == null;'
+        port_info=$(jq -ce --arg port "$port" "$lookup"'
+            .ports | entry($port) | select(. != null)
+            | select((if has("availability") then .availability else .available end) | available)
+        ' <<<"$card_info") || fail 'That audio port is no longer available.'
+        current=$(jq -r '.active_profile // ""' <<<"$card_info")
+        endpoint() {
+            local nodes
+            nodes=$(pactl -f json list "${type}s") || return
+            jq -r --arg type "$type" --arg card "$card" --arg port "$port" --argjson info "$card_info" "$lookup"'
+                first(.[] | select(
+                    .properties["device.id"] as $device
+                    | .properties["device.name"] == $card
+                    or (.card != null and (.card | tostring) == ($info.index | tostring))
+                    or ($device != null and
+                        ([$info.index, $info.properties["object.id"]] | map(tostring)
+                            | index($device | tostring)) != null)
+                    )
+                    | select($type != "source" or ((.monitor_source // "") == "" and (.name | endswith(".monitor") | not)))
+                    | select((.ports | entry($port)) != null)
+                    | .name) // empty
+            ' <<<"$nodes"
+        }
+        changed=false
+        rollback() {
+            if [[ $changed == true ]] && pactl -f json list cards | jq -e --arg card "$card" --arg profile "$profile" '
+                any(.[]; .name == $card and .active_profile == $profile)' >/dev/null; then
+                pactl set-card-profile "$card" "$current" || printf 'Could not restore the previous audio profile.\n' >&2
+            fi
+        }
+        trap rollback EXIT
+        trap 'exit 130' INT
+        trap 'exit 143' TERM
+        target=$(endpoint)
+        if [[ -z $target && $profile != "$current" ]]; then
+            jq -e --arg profile "$profile" --argjson port "$port_info" "$lookup"'
+                (.profiles | entry($profile)) as $p
+                | $p != null and ($p | (if has("available") then .available else .availability end) | available)
+                and ($port.profiles | if type == "array" then index($profile) != null else has($profile) end)
+            ' <<<"$card_info" >/dev/null || fail 'That port or profile is no longer available.'
+            changed=true
+            pactl set-card-profile "$card" "$profile" || fail 'Could not enable the audio profile.'
+        fi
+        if [[ -z $target ]]; then
+            for ((attempt=0; attempt<20; attempt++)); do
+                target=$(endpoint) || break
+                [[ ! $target ]] || break
+                sleep .1
+            done
+        fi
+        if [[ -z $target ]] || ! pactl "set-$type-port" "$target" "$port" || ! pactl "set-default-$type" "$target"; then
+            fail 'Could not select the audio port.'
+        fi
+        changed=false
+        ;;
+    *)
+        fail 'Usage: audio-routing snapshot | port sink|source CARD PORT PROFILE'
+        ;;
+esac

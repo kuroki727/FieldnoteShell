@@ -1,8 +1,8 @@
-# История изменений
+# Changelog
 
-## Не выпущено
+## First public version
 
-- Добавлены модульная конфигурация Hyprland, сессионный запуск Quickshell и профили приложений.
-- Созданы панель, Dashboard, календарь, Launcher, уведомления, OSD, Settings и меню питания.
-- Добавлены пять палитр, локальные ресурсы, чтение экспортированных цветов Chroma, установка, восстановление и статические проверки.
-- Конфигурация пользователя подготовлена. Запуск графической сессии зависит от установки системных пакетов.
+- Quickshell panel, application launcher, calendar, notifications, wallpaper picker and dedicated system menus for Hyprland.
+- Chroma desktop palette integration with Dynamic, Preset, Hybrid and Custom modes, live color transitions and theme rollback.
+- Opt-in adapters for Hyprland borders, Kitty and Hyprlock, plus optional GTK and Fuzzel fragments.
+- Reversible XDG installation, built-in theme fallback, and source and integration checks.

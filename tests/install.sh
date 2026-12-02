@@ -17,4 +17,11 @@ test ! -L "$old"
 diff -u <(printf 'previous configuration\n') "$old"
 test ! -e "$XDG_CONFIG_HOME/hypr/hypridle.conf"
 "$root/rollback.sh" >/dev/null
+mkdir -- "$XDG_CONFIG_HOME/hypr/fieldnote-project"
+if "$root/install.sh" --stage >/dev/null 2>&1; then
+    printf 'Installer accepted an occupied project directory.\n' >&2
+    exit 1
+fi
+test ! -e "$XDG_STATE_HOME/fieldnote/original/ready"
+diff -u <(printf 'previous configuration\n') "$old"
 printf 'Installation, repeat installation, rollback and repeat rollback passed in temporary XDG directories.\n'
