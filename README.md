@@ -85,14 +85,15 @@ The button is disabled when btop is unavailable. In btop 1.4.8, press **Ctrl+R**
 to read the updated theme in an open instance. Chroma's `btop rollback` command
 restores the latest btop file changes from its backup journal.
 
-Fieldnote was tested against the Chroma 0.3.0 desktop implementation. The published Chroma `v0.3.0` tag lacks the `desktop` subcommand. Use a Chroma source revision that implements it. Until that revision is available to you, Fieldnote starts with its built-in theme.
+Build Chroma from the `main` branch for the desktop palette CLI and the btop adapter. The published `v0.3.0` tag predates both commands.
 
 ```bash
 git clone https://github.com/kuroki727/chroma.git
 cd chroma
 cargo build --release --locked
 chroma_bin="${XDG_BIN_HOME:-$HOME/.local/bin}/chroma"
-target/release/chroma desktop catalog &&
+target/release/chroma desktop catalog >/dev/null &&
+  target/release/chroma btop --help >/dev/null &&
   install -Dm755 target/release/chroma "$chroma_bin"
 ```
 
