@@ -27,7 +27,10 @@ C.ManagedPopup {
         }
     }
 
-    Component.onCompleted: Services.ThemeService.loadCatalog()
+    Component.onCompleted: {
+        Services.ThemeService.loadCatalog();
+        Services.ThemeService.checkBtop();
+    }
     Connections {
         target: Services.ThemeService
         function onSettingsChanged() {
@@ -46,7 +49,8 @@ C.ManagedPopup {
         required property string title
         selected: page.draft[setting]
         text: title + (selected ? qsTr(" · On") : qsTr(" · Off"))
-        onClicked: page.edit(setting, !selected)
+        property var activate: () => page.edit(setting, !selected)
+        onClicked: activate()
     }
 
     ColumnLayout {
@@ -238,6 +242,21 @@ C.ManagedPopup {
                     Toggle { title: "Kitty"; setting: "terminal" }
                     Toggle { title: "GTK"; setting: "gtk" }
                     Toggle { title: "Fuzzel"; setting: "fuzzel" }
+                    Toggle {
+                        title: "btop"
+                        setting: "btop"
+                        selected: Services.ThemeService.settings.btop
+                        enabled: Services.ThemeService.btopAvailable && !Services.ThemeService.busy
+                        text: Services.ThemeService.btopAvailable
+                            ? title + (selected ? qsTr(" · On") : qsTr(" · Off"))
+                            : qsTr("btop · Unavailable")
+                        Accessible.name: qsTr("Sync btop theme")
+                        Accessible.description: qsTr("Automatically synchronize btop colors with the current Chroma palette.")
+                        ToolTip.text: Services.ThemeService.btopAvailable
+                            ? Accessible.description : qsTr("btop is not installed")
+                        ToolTip.visible: hovered
+                        activate: () => Services.ThemeService.syncBtop(!selected)
+                    }
                 }
 
                 Section { text: qsTr("Advanced") }

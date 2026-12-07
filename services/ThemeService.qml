@@ -19,15 +19,16 @@ Singleton {
         custom: ["#191916", "#24241F", "#E1D9C8", "#929B7C"],
         saturation: 50, warmth: 50, brightness: 50, contrast: 50, intensity: 50,
         automatic: true, animate: true, duration: 350,
-        hyprland: false, terminal: false, lock: false, gtk: false, fuzzel: false
+        hyprland: false, terminal: false, lock: false, gtk: false, fuzzel: false, btop: false
     })
     readonly property var active: current ?? previous
     readonly property var settings: active?.settings ?? defaults
     readonly property string name: active?.palette?.name ?? Theme.names[Local.State.theme] ?? Theme.names[0]
     readonly property string wallpaper: Local.State.wallpaper
     readonly property bool generating: job?.action === "render"
-    readonly property bool applying: job?.action === "commit" || job?.action === "apply"
+    readonly property bool applying: job?.action === "commit" || job?.action === "apply" || job?.action === "btop-sync"
     readonly property bool busy: process.running || job !== null
+    property bool btopAvailable: false
     property var current: null
     property var previous: null
     property var catalog: ({})
@@ -75,6 +76,7 @@ Singleton {
     function decode(text) {
         try {
             const value = JSON.parse(text);
+            if (value.settings) value.settings = Object.assign({btop: false}, value.settings);
             if (valid(value.palette) && value.settings && typeof value.wallpaper === "string"
                     && Object.keys(defaults).every(key => typeof value.settings[key] === typeof defaults[key])
                     && Array.isArray(value.settings.custom) && value.settings.custom.length === 4
@@ -134,6 +136,14 @@ Singleton {
         finished?.done?.(code === 0, value);
         if (next && !busy) run(next.action, next.argument, next.done, true, next.quiet);
 
+    }
+
+    function checkBtop() {
+        btopProbe.running = true;
+    }
+
+    function syncBtop(enabled) {
+        return run("btop-sync", JSON.stringify(enabled));
     }
 
     function loadCatalog() {
@@ -198,6 +208,13 @@ Singleton {
             service.initialStateRead = true;
         }
         onLoadFailed: service.initialStateRead = true
+    }
+
+    Process {
+        id: btopProbe
+        command: [service.bridge, "btop-available"]
+        stdout: StdioCollector { id: btopProbeOutput }
+        onExited: code => service.btopAvailable = code === 0 && btopProbeOutput.text.trim() === "true"
     }
 
     Process {

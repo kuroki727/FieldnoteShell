@@ -22,11 +22,16 @@ class BridgeTest(unittest.TestCase):
         self.generated = self.root / "data/fieldnote/generated"
         engine = self.root / "fixture-engine"
         palettes = [self.palette("Field Notes", "#112233"), self.palette("Fog", "#445566")]
+        self.log = self.root / "btop-applied"
+        self.fake_btop = self.root / "btop"
+        self.fake_btop.touch(mode=0o700)
         engine.write_text(
             "#!/usr/bin/env python3\nimport json, sys\n"
             f"palettes = {palettes!r}\n"
             "args = sys.argv[1:]\n"
-            "if 'catalog' in args: print(json.dumps({'field-notes': palettes[0], 'foggy-morning': palettes[1]}))\n"
+            "if args == ['btop', 'apply']:\n"
+            f"    with open({str(self.log)!r}, 'a') as log: print(json.load(sys.stdin)['name'], file=log)\n"
+            "elif 'catalog' in args: print(json.dumps({'field-notes': palettes[0], 'foggy-morning': palettes[1]}))\n"
             "elif 'render' in args:\n"
             "    if any('missing' in arg for arg in args): sys.exit('fixture: image missing')\n"
             "    print(json.dumps(palettes[int('foggy-morning' in args)]))\n"
@@ -34,6 +39,7 @@ class BridgeTest(unittest.TestCase):
         engine.chmod(0o700)
         self.env = os.environ | {
             "FIELDNOTE_CHROMA": str(engine),
+            "PATH": str(self.root) + os.pathsep + os.environ["PATH"],
             "XDG_STATE_HOME": str(self.root / "state"),
             "XDG_DATA_HOME": str(self.root / "data"),
         }
@@ -70,6 +76,35 @@ class BridgeTest(unittest.TestCase):
         tampered = current | {"palette": {"version": 1}}
         self.call("commit", tampered, ok=False)
         self.assertEqual(json.loads((self.state / "active.json").read_text()), current)
+
+    def test_btop_sync_persists_and_follows_committed_palettes(self):
+        original = self.apply(terminal=True)
+        self.assertTrue(self.call("btop-available"))
+        enabled = self.call("btop-sync", True)["document"]
+        self.assertTrue(enabled["settings"]["btop"])
+        self.assertEqual(enabled["palette"], original["palette"])
+        self.assertEqual(self.log.read_text().splitlines(), ["Field Notes"])
+        # A wallpaper job may have captured settings before the button was pressed.
+        updated = self.call("commit", original | {
+            "palette": self.palette("Wallpaper", "#445566"),
+            "wallpaper": "/tmp/new-wallpaper.png",
+        })["document"]
+        self.assertTrue(updated["settings"]["btop"])
+        self.assertEqual(self.log.read_text().splitlines(), ["Field Notes", "Wallpaper"])
+        disabled = self.call("btop-sync", False)["document"]
+        self.assertFalse(disabled["settings"]["btop"])
+        self.assertTrue(disabled["settings"]["terminal"])
+        self.assertFalse(self.call("rollback")["document"]["settings"]["btop"])
+        self.assertEqual(self.log.read_text().splitlines(), ["Field Notes", "Wallpaper"])
+
+    def test_btop_unavailable_does_not_enable_sync(self):
+        self.apply()
+        self.env["PATH"] = str(self.root)
+        (self.root / "python3").symlink_to(os.path.realpath(os.sys.executable))
+        self.fake_btop.unlink()
+        self.assertFalse(self.call("btop-available"))
+        self.call("btop-sync", True, ok=False)
+        self.assertFalse(json.loads((self.state / "active.json").read_text())["settings"]["btop"])
 
     def test_optional_adapter_failure_and_export(self):
         self.apply(terminal=True, lock=True)

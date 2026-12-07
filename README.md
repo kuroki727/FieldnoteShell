@@ -77,6 +77,13 @@ The shell interpolates semantic colors during live changes. **Restore previous t
 | Kitty | New terminals launched through Fieldnote load the generated config. The foreground, background, cursor, selection and 16 ANSI colors were checked in a running Kitty instance. |
 | Hyprlock | When enabled, the launcher colors the temporary Hyprlock configuration for the next lock. The config transformation is covered by a fixture test. An authenticated lock was outside the Chroma integration test. |
 | GTK and Fuzzel | Write optional fragments for manual import in compatible configs. |
+| btop | The Integrations button immediately applies the current Chroma palette and follows subsequent palette changes in all four modes. |
+
+In **Appearance → Integrations**, choose **btop · On** to synchronize btop
+colors. **btop · Off** stops future writes and leaves the last theme selected.
+The button is disabled when btop is unavailable. In btop 1.4.8, press **Ctrl+R**
+to read the updated theme in an open instance. Chroma's `btop rollback` command
+restores the latest btop file changes from its backup journal.
 
 Fieldnote was tested against the Chroma 0.3.0 desktop implementation. The published Chroma `v0.3.0` tag lacks the `desktop` subcommand. Use a Chroma source revision that implements it. Until that revision is available to you, Fieldnote starts with its built-in theme.
 
