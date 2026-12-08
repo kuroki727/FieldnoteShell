@@ -19,7 +19,7 @@ Singleton {
         custom: ["#191916", "#24241F", "#E1D9C8", "#929B7C"],
         saturation: 50, warmth: 50, brightness: 50, contrast: 50, intensity: 50,
         automatic: true, animate: true, duration: 350,
-        hyprland: false, terminal: false, lock: false, gtk: false, fuzzel: false, btop: false, obsidian: false
+        hyprland: false, terminal: false, lock: false, gtk: false, fuzzel: false, btop: false, obsidian: false, telegram: false
     })
     readonly property var active: current ?? previous
     readonly property var settings: active?.settings ?? defaults
@@ -27,10 +27,14 @@ Singleton {
     readonly property string wallpaper: Local.State.wallpaper
     readonly property bool generating: job?.action === "render"
     readonly property bool applying: job?.action === "commit" || job?.action === "apply" || job?.action === "btop-sync" || job?.action === "obsidian-sync"
+        || job?.action === "telegram-sync"
     readonly property bool busy: process.running || job !== null
     property bool btopAvailable: false
     property bool obsidianAvailable: false
     property string obsidianUnavailableReason: ""
+    readonly property bool telegramAvailable: telegramThemePath !== ""
+    property string telegramThemePath: ""
+    property string telegramUnavailableReason: ""
     property var current: null
     property var previous: null
     property var catalog: ({})
@@ -78,7 +82,7 @@ Singleton {
     function decode(text) {
         try {
             const value = JSON.parse(text);
-            if (value.settings) value.settings = Object.assign({btop: false, obsidian: false}, value.settings);
+            if (value.settings) value.settings = Object.assign({btop: false, obsidian: false, telegram: false}, value.settings);
             if (valid(value.palette) && value.settings && typeof value.wallpaper === "string"
                     && Object.keys(defaults).every(key => typeof value.settings[key] === typeof defaults[key])
                     && Array.isArray(value.settings.custom) && value.settings.custom.length === 4
@@ -150,6 +154,14 @@ Singleton {
 
     function syncObsidian(enabled) {
         return run("obsidian-sync", JSON.stringify(enabled), () => checkObsidian());
+    }
+
+    function checkTelegram() {
+        telegramProbe.running = true;
+    }
+
+    function syncTelegram(enabled) {
+        return run("telegram-sync", JSON.stringify(enabled), () => checkTelegram());
     }
 
     function syncBtop(enabled) {
@@ -239,6 +251,22 @@ Singleton {
                 const status = JSON.parse(obsidianProbeOutput.text);
                 service.obsidianAvailable = status.available === true;
                 service.obsidianUnavailableReason = status.reason ?? "";
+            } catch (_) {}
+        }
+    }
+
+    Process {
+        id: telegramProbe
+        command: [service.bridge, "telegram-available"]
+        stdout: StdioCollector { id: telegramProbeOutput }
+        onExited: code => {
+            service.telegramThemePath = "";
+            service.telegramUnavailableReason = "";
+            if (code !== 0) return;
+            try {
+                const status = JSON.parse(telegramProbeOutput.text);
+                service.telegramThemePath = status.path ?? "";
+                service.telegramUnavailableReason = status.reason ?? "";
             } catch (_) {}
         }
     }

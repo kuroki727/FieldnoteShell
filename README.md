@@ -79,6 +79,7 @@ The shell interpolates semantic colors during live changes. **Restore previous t
 | GTK and Fuzzel | Write optional fragments for manual import in compatible configs. |
 | btop | The Integrations button immediately applies the current Chroma palette and follows subsequent palette changes in all four modes. |
 | Obsidian | Writes a local CSS snippet and follows committed palettes and wallpaper-driven changes. Turning it off deactivates only the Chroma snippet. |
+| Telegram Desktop | Regenerates a local theme for all four palette modes. Telegram Desktop 7.4.7 watches the selected local theme. |
 
 In **Appearance → Integrations**, choose **btop · On** to synchronize btop
 colors. **btop · Off** stops future writes and leaves the last theme selected.
@@ -94,7 +95,16 @@ hover over the disabled button for the reason. Git-synced vaults need the
 exclusions and device migration described in the
 [Chroma Obsidian guide](https://github.com/kuroki727/chroma/blob/main/docs/OBSIDIAN.md).
 
-Build Chroma from a revision that provides the desktop palette CLI and both
+Enable **Telegram Desktop · On** in **Appearance → Integrations**, then select
+**Copy Telegram theme path**. In Telegram Desktop go to **Settings → Chat Settings →
+Chat wallpaper → Choose from file**, paste the path and confirm **Keep Changes** once.
+Telegram Desktop 7.4.7 watches the selected local file and can reload it without
+a restart. If a client misses an update, choose the file again.
+Turning off the switch stops theme generation. To restore your previous theme,
+select it in Telegram's Chat Settings. To undo a generated file update, run
+`chroma telegram rollback`. If needed, choose the restored file again.
+
+Build Chroma from a revision that provides the desktop palette CLI and all three
 integration commands. The published `v0.3.0` tag predates them.
 
 ```bash
@@ -105,6 +115,7 @@ chroma_bin="${XDG_BIN_HOME:-$HOME/.local/bin}/chroma"
 target/release/chroma desktop catalog >/dev/null &&
   target/release/chroma btop --help >/dev/null &&
   target/release/chroma obsidian --help >/dev/null &&
+  target/release/chroma telegram --help >/dev/null &&
   install -Dm755 target/release/chroma "$chroma_bin"
 ```
 

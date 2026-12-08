@@ -24,6 +24,11 @@ One background and panel are managed for each output. A loader creates the curre
 
 The bridge updates optional adapters after committing the palette. Hyprland receives validated RGB colors through Lua IPC and also reads its generated color file on profile load. Kitty uses a generated override after the base profile on the next Fieldnote launch. Hyprlock can receive a generated color overlay in its temporary launch config. GTK and Fuzzel fragments are manual imports. Adapter failures are returned as warnings to Appearance and the CLI.
 
+Telegram Desktop receives a local `chroma.tdesktop-theme` through the bridge.
+Chroma journals theme-file updates independently. The enable switch is local
+to the machine and survives appearance rollback. The first activation and
+selection of a different Telegram theme happen in the client.
+
 Theme rollback commits the previous accepted document through the bridge and reapplies its adapter settings. The wallpaper remains a shell setting. Installation rollback is separate: `rollback.sh` checks ownership of the managed links, restores the original XDG entries and retains the snapshot.
 
 `lock.qml` is a separate experimental Quickshell locker with Wayland session-lock and PAM. The launcher defaults to Hyprlock and uses a shared mutex across both backends. `lock-preview` opens a visual preview from the regular shell.

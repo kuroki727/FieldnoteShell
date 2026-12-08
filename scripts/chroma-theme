@@ -27,6 +27,7 @@ DEFAULTS = {
     "saturation": 50, "warmth": 50, "brightness": 50, "contrast": 50, "intensity": 50,
     "automatic": True, "animate": True, "duration": 350,
     "hyprland": False, "terminal": False, "lock": False, "gtk": False, "fuzzel": False, "btop": False, "obsidian": False,
+    "telegram": False,
 }
 TOKENS = """background backgroundAlt surface surfaceAlt surfaceElevated surfaceHover surfacePressed
  foreground foregroundSecondary foregroundMuted foregroundDisabled accent accentHover accentPressed
@@ -200,14 +201,18 @@ def sync_obsidian(palette, enabled, warnings):
            input_text=json.dumps(palette) if enabled else None)
 
 
+def sync_telegram(palette):
+    chroma("apply", input_text=json.dumps(palette), group="telegram")
+
+
 def transaction(command, payload):
     STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
     with (STATE / "operation.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         previous = active()
         local_integrations = {key: (previous or {}).get("settings", {}).get(key, False)
-                              for key in ("btop", "obsidian")}
-        if command in ("btop-sync", "obsidian-sync"):
+                              for key in ("btop", "obsidian", "telegram")}
+        if command in ("btop-sync", "obsidian-sync", "telegram-sync"):
             target = command.removesuffix("-sync")
             prefs = settings((previous or {}).get("settings", {}))
             prefs[target] = payload
@@ -217,6 +222,9 @@ def transaction(command, payload):
             warnings = []
             if target == "obsidian":
                 sync_obsidian(palette, payload, warnings)
+            elif target == "telegram":
+                if payload:
+                    sync_telegram(palette)
             elif payload:
                 sync_btop(palette)
             candidate = {"settings": prefs, "wallpaper": wallpaper, "palette": palette}
@@ -256,6 +264,11 @@ def transaction(command, payload):
                 sync_obsidian(candidate["palette"], True, warnings)
             except (ValueError, OSError, subprocess.SubprocessError) as error:
                 warnings.append(f"Obsidian: {error}")
+        if local_integrations["telegram"]:
+            try:
+                sync_telegram(candidate["palette"])
+            except (ValueError, OSError, subprocess.SubprocessError) as error:
+                warnings.append(f"Telegram Desktop: {error}")
         return {"document": candidate, "warnings": warnings}
 
 
@@ -263,7 +276,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["catalog", "render", "commit", "apply", "rollback",
                         "clear-cache", "export", "import", "lock-config", "btop-available", "btop-sync",
-                        "obsidian-available", "obsidian-sync"])
+                        "obsidian-available", "obsidian-sync", "telegram-available", "telegram-sync"])
     parser.add_argument("argument", nargs="?")
     args = parser.parse_args()
     command, argument = args.command, args.argument
@@ -275,6 +288,14 @@ def main():
             return {"available": True}
         except (ValueError, OSError, subprocess.SubprocessError) as error:
             return {"available": False, "reason": str(error)}
+    if command == "telegram-available":
+        try:
+            status = chroma("status", group="telegram")
+            if not isinstance(status, dict) or not isinstance(status.get("path"), str):
+                raise ValueError("Chroma did not report a Telegram theme path")
+            return status
+        except (ValueError, OSError, subprocess.SubprocessError) as error:
+            return {"reason": str(error)}
     if command == "catalog":
         return chroma("catalog")
     if command == "clear-cache":
@@ -286,7 +307,7 @@ def main():
         path = Path(argument)
         # Exports are user files, never silently replaced.
         with path.open("x") as output:
-            prefs = {key: value for key, value in document["settings"].items() if key != "obsidian"}
+            prefs = {key: value for key, value in document["settings"].items() if key not in ("obsidian", "telegram")}
             json.dump({"version": 1, "settings": prefs, "palette": document["palette"]}, output, indent=2)
         return None
     if command == "import":

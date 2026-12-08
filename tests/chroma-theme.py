@@ -25,6 +25,8 @@ class BridgeTest(unittest.TestCase):
         self.log = self.root / "btop-applied"
         self.obsidian_log = self.root / "obsidian-applied"
         self.obsidian_ready = self.root / "obsidian-ready"
+        self.telegram_log = self.root / "telegram-applied"
+        self.telegram_ready = self.root / "telegram-ready"
         self.fake_btop = self.root / "btop"
         self.fake_btop.touch(mode=0o700)
         engine.write_text(
@@ -38,6 +40,11 @@ class BridgeTest(unittest.TestCase):
             "    if args[1] in ('apply', 'disable'):\n"
             f"        with open({str(self.obsidian_log)!r}, 'a') as log:\n"
             "            print(json.load(sys.stdin)['name'] if args[1] == 'apply' else 'disabled', file=log)\n"
+            "elif args[0] == 'telegram':\n"
+            f"    if not os.path.exists({str(self.telegram_ready)!r}): sys.exit('Telegram unavailable')\n"
+            "    if args[1] == 'status': print(json.dumps({'path': '/tmp/chroma.tdesktop-theme'}))\n"
+            "    if args[1] == 'apply':\n"
+            f"        with open({str(self.telegram_log)!r}, 'a') as log: print(json.load(sys.stdin)['name'], file=log)\n"
             "elif 'catalog' in args: print(json.dumps({'field-notes': palettes[0], 'foggy-morning': palettes[1]}))\n"
             "elif 'render' in args:\n"
             "    if any('missing' in arg for arg in args): sys.exit('fixture: image missing')\n"
@@ -136,6 +143,32 @@ class BridgeTest(unittest.TestCase):
         self.apply("foggy-morning")
         self.assertEqual(self.obsidian_log.read_text().splitlines(),
                          ["Field Notes", "Wallpaper", "Field Notes", "disabled"])
+
+    def test_telegram_sync_is_local_and_tracks_commits(self):
+        original = self.apply()
+        self.assertIn("reason", self.call("telegram-available"))
+        self.call("telegram-sync", True, ok=False)
+        self.assertFalse(json.loads((self.state / "active.json").read_text())["settings"]["telegram"])
+        self.telegram_ready.touch()
+        self.assertIn("path", self.call("telegram-available"))
+        enabled = self.call("telegram-sync", True)["document"]
+        self.assertTrue(enabled["settings"]["telegram"])
+        self.assertEqual(enabled["palette"], original["palette"])
+
+        for shade in ("#445566", "#778899"):
+            updated = self.call("commit", original | {
+                "palette": self.palette(shade, shade),
+                "wallpaper": f"/tmp/{shade}.png",
+            })["document"]
+            self.assertTrue(updated["settings"]["telegram"])
+        self.assertTrue(self.call("rollback")["document"]["settings"]["telegram"])
+        output = self.root / "appearance-export.json"
+        self.call("export", str(output))
+        self.assertNotIn("telegram", json.loads(output.read_text())["settings"])
+        self.assertFalse(self.call("telegram-sync", False)["document"]["settings"]["telegram"])
+        self.apply("foggy-morning")
+        self.assertEqual(self.telegram_log.read_text().splitlines(),
+                         ["Field Notes", "#445566", "#778899", "#445566"])
 
     def test_optional_adapter_failure_and_export(self):
         self.apply(terminal=True, lock=True)
