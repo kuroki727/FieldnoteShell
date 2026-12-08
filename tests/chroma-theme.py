@@ -198,6 +198,18 @@ class BridgeTest(unittest.TestCase):
             ["Fog", "--wallpaper=" + original["wallpaper"]],
         ])
 
+    def test_gtk_fragment_follows_apply_rollback_and_toggle(self):
+        stylesheet = self.generated / "gtk.css"
+        self.apply(gtk=True)
+        dark = stylesheet.read_text()
+        self.assertIn("@define-color window_bg_color #112233;", dark)
+        self.apply("foggy-morning")
+        self.assertIn("@define-color sidebar_bg_color #445566;", stylesheet.read_text())
+        self.call("rollback")
+        self.assertEqual(stylesheet.read_text(), dark)
+        self.apply(gtk=False)
+        self.assertEqual(stylesheet.read_text(), "")
+
     def test_optional_adapter_failure_and_export(self):
         self.apply(terminal=True, lock=True)
         self.assertIn("color15 #112233", (self.generated / "kitty.conf").read_text())

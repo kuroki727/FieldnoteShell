@@ -151,11 +151,67 @@ def fragment(target, document):
                   "selection": "selection", "selection-text": "selectionForeground",
                   "selection-match": "accent", "border": "borderFocused"}
         return "[colors]\n" + "".join(f"{key}={colors[role][1:]}ff\n" for key, role in values.items())
-    values = {"theme_bg_color": "background", "theme_base_color": "surface",
-              "theme_fg_color": "foreground", "theme_text_color": "foreground",
-              "theme_selected_bg_color": "selection", "theme_selected_fg_color": "selectionForeground",
-              "accent_color": "accent", "accent_bg_color": "accent", "accent_fg_color": "accentForeground"}
-    return "".join(f"@define-color {key} {colors[role]};\n" for key, role in values.items())
+    return gtk_fragment(colors)
+
+
+def gtk_fragment(colors):
+    # Keep one stylesheet compatible with the GTK 3 and GTK 4 CSS parsers.
+    values = {
+        "theme_bg_color": "background", "theme_base_color": "surface",
+        "theme_fg_color": "foreground", "theme_text_color": "foreground",
+        "theme_selected_bg_color": "selection", "theme_selected_fg_color": "selectionForeground",
+        "theme_unfocused_selected_bg_color": "selection",
+        "theme_unfocused_selected_fg_color": "selectionForeground",
+        "insensitive_fg_color": "foregroundDisabled", "insensitive_bg_color": "surfaceAlt",
+        "borders": "border", "unfocused_borders": "borderSubtle",
+        "accent_color": "accent", "accent_bg_color": "accent", "accent_fg_color": "accentForeground",
+        "window_bg_color": "background", "window_fg_color": "foreground",
+        "view_bg_color": "surface", "view_fg_color": "foreground",
+        "headerbar_bg_color": "surfaceElevated", "headerbar_fg_color": "foreground",
+        "sidebar_bg_color": "backgroundAlt", "sidebar_fg_color": "foreground",
+        "popover_bg_color": "surfaceElevated", "popover_fg_color": "foreground",
+        "card_bg_color": "surfaceElevated", "card_fg_color": "foreground",
+        "success_color": "success", "warning_color": "warning", "error_color": "error",
+        "link_color": "accent", "link_visited_color": "accentSecondary",
+        "chroma_hover": "surfaceHover", "chroma_pressed": "surfacePressed",
+        "chroma_accent_hover": "accentHover", "chroma_accent_pressed": "accentPressed",
+        "chroma_focus": "borderFocused", "chroma_control": "surfaceAlt",
+    }
+    definitions = "".join(f"@define-color {key} {colors[role]};\n" for key, role in values.items())
+    return definitions + """
+window.background { background-color: @window_bg_color; color: @window_fg_color; }
+.view { background-color: @view_bg_color; color: @view_fg_color; }
+.sidebar, .sidebar .view { background-color: @sidebar_bg_color; color: @sidebar_fg_color; }
+headerbar, menubar { background-image: none; background-color: @headerbar_bg_color;
+                    color: @headerbar_fg_color; border-color: @borders; }
+menu, popover.background, popover > contents {
+    background-color: @popover_bg_color; color: @popover_fg_color; border-color: @borders;
+}
+button, entry { border-color: @borders; }
+button:not(.flat):not(.suggested-action):not(.destructive-action) {
+    background-image: none; background-color: @chroma_control; color: @theme_fg_color;
+}
+button:not(.suggested-action):not(.destructive-action):hover,
+menuitem:hover, row.activatable:hover {
+    background-image: none; background-color: @chroma_hover; color: @theme_fg_color;
+}
+button:not(.suggested-action):not(.destructive-action):active,
+button:not(.suggested-action):not(.destructive-action):checked,
+menuitem:active, row.activatable:active {
+    background-image: none; background-color: @chroma_pressed; color: @theme_fg_color;
+}
+button:focus, entry:focus { border-color: @chroma_focus; outline-color: @chroma_focus; }
+button:disabled, entry:disabled { color: @insensitive_fg_color; }
+button.suggested-action, check:checked, radio:checked, switch:checked, scale highlight, progressbar progress {
+    background-image: none; background-color: @accent_bg_color;
+    color: @accent_fg_color; border-color: @accent_bg_color;
+}
+button.suggested-action:hover { background-color: @chroma_accent_hover; }
+button.suggested-action:active { background-color: @chroma_accent_pressed; }
+.view:selected, .sidebar .view:selected, row:selected, row:selected:hover, selection {
+    background-image: none; background-color: @theme_selected_bg_color; color: @theme_selected_fg_color;
+}
+"""
 
 
 def optional_adapters(document):
