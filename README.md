@@ -98,7 +98,8 @@ exclusions and device migration described in the
 Enable **Telegram Desktop · On** in **Appearance → Integrations**, then select
 **Copy Telegram theme path**. In Telegram Desktop go to **Settings → Chat Settings →
 Chat wallpaper → Choose from file**, paste the path and confirm **Keep Changes** once.
-Telegram Desktop 7.4.7 watches the selected local file and can reload it without
+A user verified the integration on Telegram Desktop 7.4.7 on Arch Linux with
+Hyprland. The client watches the selected local file and can reload it without
 a restart. If a client misses an update, choose the file again.
 Turning off the switch stops theme generation. To restore your previous theme,
 select it in Telegram's Chat Settings. To undo a generated file update, run
