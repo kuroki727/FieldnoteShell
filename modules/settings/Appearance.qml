@@ -292,6 +292,15 @@ C.ManagedPopup {
                         activate: () => Services.ThemeService.syncTelegram(!selected)
                     }
                 }
+                Toggle {
+                    title: qsTr("Sync chat wallpaper")
+                    setting: "telegramWallpaper"
+                    selected: Services.ThemeService.settings.telegramWallpaper
+                    enabled: Services.ThemeService.settings.telegram && Services.ThemeService.telegramAvailable
+                        && !Services.ThemeService.busy
+                    Accessible.description: qsTr("Use the desktop wallpaper as the Telegram chat background.")
+                    activate: () => Services.ThemeService.syncTelegramWallpaper(!selected)
+                }
                 C.Label {
                     visible: Services.ThemeService.settings.telegram && Services.ThemeService.telegramAvailable
                     Layout.fillWidth: true

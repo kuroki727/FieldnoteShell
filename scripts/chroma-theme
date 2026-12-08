@@ -27,7 +27,7 @@ DEFAULTS = {
     "saturation": 50, "warmth": 50, "brightness": 50, "contrast": 50, "intensity": 50,
     "automatic": True, "animate": True, "duration": 350,
     "hyprland": False, "terminal": False, "lock": False, "gtk": False, "fuzzel": False, "btop": False, "obsidian": False,
-    "telegram": False,
+    "telegram": False, "telegramWallpaper": True,
 }
 TOKENS = """background backgroundAlt surface surfaceAlt surfaceElevated surfaceHover surfacePressed
  foreground foregroundSecondary foregroundMuted foregroundDisabled accent accentHover accentPressed
@@ -201,8 +201,16 @@ def sync_obsidian(palette, enabled, warnings):
            input_text=json.dumps(palette) if enabled else None)
 
 
-def sync_telegram(palette):
-    chroma("apply", input_text=json.dumps(palette), group="telegram")
+def sync_telegram(document):
+    arguments = ["apply"]
+    if document["settings"]["telegramWallpaper"]:
+        wallpaper = document["wallpaper"]
+        if not wallpaper:
+            default = Path(__file__).resolve().parents[1] / "assets/local/wallpaper.png"
+            wallpaper = str(default) if default.is_file() else ""
+        if wallpaper:
+            arguments.append("--wallpaper=" + wallpaper)
+    chroma(*arguments, input_text=json.dumps(document["palette"]), group="telegram")
 
 
 def transaction(command, payload):
@@ -210,25 +218,32 @@ def transaction(command, payload):
     with (STATE / "operation.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         previous = active()
-        local_integrations = {key: (previous or {}).get("settings", {}).get(key, False)
-                              for key in ("btop", "obsidian", "telegram")}
-        if command in ("btop-sync", "obsidian-sync", "telegram-sync"):
-            target = command.removesuffix("-sync")
-            prefs = settings((previous or {}).get("settings", {}))
+        previous_prefs = settings((previous or {}).get("settings", {}))
+        local_integrations = {key: previous_prefs[key]
+                              for key in ("btop", "obsidian", "telegram", "telegramWallpaper")}
+        if command in ("btop-sync", "obsidian-sync", "telegram-sync", "telegram-wallpaper-sync"):
+            target = "telegramWallpaper" if command == "telegram-wallpaper-sync" else command.removesuffix("-sync")
+            prefs = previous_prefs
+            wallpaper = (previous or {}).get("wallpaper", "")
+            if target in ("telegram", "telegramWallpaper") and isinstance(payload, dict):
+                wallpaper = payload["wallpaper"]
+                payload = payload["enabled"]
+                if not isinstance(wallpaper, str):
+                    raise ValueError("Invalid wallpaper path")
             prefs[target] = payload
             settings(prefs)
-            wallpaper = (previous or {}).get("wallpaper", "")
             palette = previous["palette"] if previous else render(prefs, wallpaper)
+            candidate = {"settings": prefs, "wallpaper": wallpaper, "palette": palette}
             warnings = []
             if target == "obsidian":
                 sync_obsidian(palette, payload, warnings)
-            elif target == "telegram":
-                if payload:
-                    sync_telegram(palette)
+            elif target in ("telegram", "telegramWallpaper"):
+                if prefs["telegram"]:
+                    sync_telegram(candidate)
             elif payload:
                 sync_btop(palette)
-            candidate = {"settings": prefs, "wallpaper": wallpaper, "palette": palette}
-            atomic(STATE / "active.json", json.dumps(candidate))
+            if candidate != read(STATE / "active.json"):
+                atomic(STATE / "active.json", json.dumps(candidate))
             return {"document": candidate, "warnings": warnings}
         if command == "rollback":
             candidate = read(STATE / "previous.json")
@@ -266,7 +281,7 @@ def transaction(command, payload):
                 warnings.append(f"Obsidian: {error}")
         if local_integrations["telegram"]:
             try:
-                sync_telegram(candidate["palette"])
+                sync_telegram(candidate)
             except (ValueError, OSError, subprocess.SubprocessError) as error:
                 warnings.append(f"Telegram Desktop: {error}")
         return {"document": candidate, "warnings": warnings}
@@ -276,7 +291,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["catalog", "render", "commit", "apply", "rollback",
                         "clear-cache", "export", "import", "lock-config", "btop-available", "btop-sync",
-                        "obsidian-available", "obsidian-sync", "telegram-available", "telegram-sync"])
+                        "obsidian-available", "obsidian-sync", "telegram-available", "telegram-sync",
+                        "telegram-wallpaper-sync"])
     parser.add_argument("argument", nargs="?")
     args = parser.parse_args()
     command, argument = args.command, args.argument
@@ -307,7 +323,7 @@ def main():
         path = Path(argument)
         # Exports are user files, never silently replaced.
         with path.open("x") as output:
-            prefs = {key: value for key, value in document["settings"].items() if key not in ("obsidian", "telegram")}
+            prefs = {key: value for key, value in document["settings"].items() if key not in ("obsidian", "telegram", "telegramWallpaper")}
             json.dump({"version": 1, "settings": prefs, "palette": document["palette"]}, output, indent=2)
         return None
     if command == "import":

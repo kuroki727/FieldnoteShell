@@ -19,7 +19,7 @@ Singleton {
         custom: ["#191916", "#24241F", "#E1D9C8", "#929B7C"],
         saturation: 50, warmth: 50, brightness: 50, contrast: 50, intensity: 50,
         automatic: true, animate: true, duration: 350,
-        hyprland: false, terminal: false, lock: false, gtk: false, fuzzel: false, btop: false, obsidian: false, telegram: false
+        hyprland: false, terminal: false, lock: false, gtk: false, fuzzel: false, btop: false, obsidian: false, telegram: false, telegramWallpaper: true
     })
     readonly property var active: current ?? previous
     readonly property var settings: active?.settings ?? defaults
@@ -27,7 +27,7 @@ Singleton {
     readonly property string wallpaper: Local.State.wallpaper
     readonly property bool generating: job?.action === "render"
     readonly property bool applying: job?.action === "commit" || job?.action === "apply" || job?.action === "btop-sync" || job?.action === "obsidian-sync"
-        || job?.action === "telegram-sync"
+        || job?.action === "telegram-sync" || job?.action === "telegram-wallpaper-sync"
     readonly property bool busy: process.running || job !== null
     property bool btopAvailable: false
     property bool obsidianAvailable: false
@@ -65,7 +65,12 @@ Singleton {
     function bootstrap() {
         if (bootstrapAttempted || !initialStateRead || !Local.State.wallpaperSettingsReady || busy) return;
         bootstrapAttempted = true;
-        if (active || Local.State.chroma) return;
+        if (active) {
+            if (settings.telegram && settings.telegramWallpaper)
+                run("telegram-sync", JSON.stringify({enabled: true, wallpaper}), undefined, false, true);
+            return;
+        }
+        if (Local.State.chroma) return;
         run("apply", JSON.stringify({settings, wallpaper}), undefined, false, true);
     }
 
@@ -82,7 +87,7 @@ Singleton {
     function decode(text) {
         try {
             const value = JSON.parse(text);
-            if (value.settings) value.settings = Object.assign({btop: false, obsidian: false, telegram: false}, value.settings);
+            if (value.settings) value.settings = Object.assign({btop: false, obsidian: false, telegram: false, telegramWallpaper: true}, value.settings);
             if (valid(value.palette) && value.settings && typeof value.wallpaper === "string"
                     && Object.keys(defaults).every(key => typeof value.settings[key] === typeof defaults[key])
                     && Array.isArray(value.settings.custom) && value.settings.custom.length === 4
@@ -161,7 +166,11 @@ Singleton {
     }
 
     function syncTelegram(enabled) {
-        return run("telegram-sync", JSON.stringify(enabled), () => checkTelegram());
+        return run("telegram-sync", JSON.stringify({enabled, wallpaper}), () => checkTelegram());
+    }
+
+    function syncTelegramWallpaper(enabled) {
+        return run("telegram-wallpaper-sync", JSON.stringify({enabled, wallpaper}));
     }
 
     function syncBtop(enabled) {

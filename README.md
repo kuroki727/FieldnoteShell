@@ -79,7 +79,7 @@ The shell interpolates semantic colors during live changes. **Restore previous t
 | GTK and Fuzzel | Write optional fragments for manual import in compatible configs. |
 | btop | The Integrations button immediately applies the current Chroma palette and follows subsequent palette changes in all four modes. |
 | Obsidian | Writes a local CSS snippet and follows committed palettes and wallpaper-driven changes. Turning it off deactivates only the Chroma snippet. |
-| Telegram Desktop | Regenerates a local theme for all four palette modes. Telegram Desktop 7.4.7 watches the selected local theme. |
+| Telegram Desktop | Regenerates a local theme for all four palette modes and can sync the desktop wallpaper as the chat background. |
 
 In **Appearance → Integrations**, choose **btop · On** to synchronize btop
 colors. **btop · Off** stops future writes and leaves the last theme selected.
@@ -101,7 +101,10 @@ Chat wallpaper → Choose from file**, paste the path and confirm **Keep Changes
 A user verified the integration on Telegram Desktop 7.4.7 on Arch Linux with
 Hyprland. The client watches the selected local file and can reload it without
 a restart. If a client misses an update, choose the file again.
-Turning off the switch stops theme generation. To restore your previous theme,
+**Sync chat wallpaper** is on by default and uses the global Fieldnote
+wallpaper. Turn it off to keep syncing colors alone. Telegram may return to its
+default chat wallpaper when the embedded image is removed.
+Turning off **Telegram Desktop** stops theme generation. To restore your previous theme,
 select it in Telegram's Chat Settings. To undo a generated file update, run
 `chroma telegram rollback`. If needed, choose the restored file again.
 

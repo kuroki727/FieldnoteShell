@@ -44,7 +44,8 @@ class BridgeTest(unittest.TestCase):
             f"    if not os.path.exists({str(self.telegram_ready)!r}): sys.exit('Telegram unavailable')\n"
             "    if args[1] == 'status': print(json.dumps({'path': '/tmp/chroma.tdesktop-theme'}))\n"
             "    if args[1] == 'apply':\n"
-            f"        with open({str(self.telegram_log)!r}, 'a') as log: print(json.load(sys.stdin)['name'], file=log)\n"
+            f"        with open({str(self.telegram_log)!r}, 'a') as log:\n"
+            "            print(json.dumps([json.load(sys.stdin)['name'], *args[2:]]), file=log)\n"
             "elif 'catalog' in args: print(json.dumps({'field-notes': palettes[0], 'foggy-morning': palettes[1]}))\n"
             "elif 'render' in args:\n"
             "    if any('missing' in arg for arg in args): sys.exit('fixture: image missing')\n"
@@ -151,8 +152,9 @@ class BridgeTest(unittest.TestCase):
         self.assertFalse(json.loads((self.state / "active.json").read_text())["settings"]["telegram"])
         self.telegram_ready.touch()
         self.assertIn("path", self.call("telegram-available"))
-        enabled = self.call("telegram-sync", True)["document"]
+        enabled = self.call("telegram-sync", {"enabled": True, "wallpaper": original["wallpaper"]})["document"]
         self.assertTrue(enabled["settings"]["telegram"])
+        self.assertTrue(enabled["settings"]["telegramWallpaper"])
         self.assertEqual(enabled["palette"], original["palette"])
 
         for shade in ("#445566", "#778899"):
@@ -161,14 +163,28 @@ class BridgeTest(unittest.TestCase):
                 "wallpaper": f"/tmp/{shade}.png",
             })["document"]
             self.assertTrue(updated["settings"]["telegram"])
-        self.assertTrue(self.call("rollback")["document"]["settings"]["telegram"])
+        restored = self.call("rollback")["document"]
+        self.assertTrue(restored["settings"]["telegram"])
         output = self.root / "appearance-export.json"
         self.call("export", str(output))
-        self.assertNotIn("telegram", json.loads(output.read_text())["settings"])
+        exported = json.loads(output.read_text())["settings"]
+        self.assertNotIn("telegram", exported)
+        self.assertNotIn("telegramWallpaper", exported)
+
+        disabled_wallpaper = self.call("telegram-wallpaper-sync", False)["document"]
+        self.assertTrue(disabled_wallpaper["settings"]["telegram"])
+        self.assertFalse(disabled_wallpaper["settings"]["telegramWallpaper"])
+        self.assertFalse(self.apply("foggy-morning")["settings"]["telegramWallpaper"])
         self.assertFalse(self.call("telegram-sync", False)["document"]["settings"]["telegram"])
-        self.apply("foggy-morning")
-        self.assertEqual(self.telegram_log.read_text().splitlines(),
-                         ["Field Notes", "#445566", "#778899", "#445566"])
+        self.apply()
+        self.assertEqual([json.loads(line) for line in self.telegram_log.read_text().splitlines()], [
+            ["Field Notes", "--wallpaper=" + original["wallpaper"]],
+            ["#445566", "--wallpaper=/tmp/#445566.png"],
+            ["#778899", "--wallpaper=/tmp/#778899.png"],
+            ["#445566", "--wallpaper=/tmp/#445566.png"],
+            ["#445566"],
+            ["Fog"],
+        ])
 
     def test_optional_adapter_failure_and_export(self):
         self.apply(terminal=True, lock=True)
