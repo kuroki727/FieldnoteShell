@@ -177,6 +177,15 @@ class BridgeTest(unittest.TestCase):
         self.assertFalse(self.apply("foggy-morning")["settings"]["telegramWallpaper"])
         self.assertFalse(self.call("telegram-sync", False)["document"]["settings"]["telegram"])
         self.apply()
+        reenabled = self.call("telegram-sync", True)["document"]
+        self.assertTrue(reenabled["settings"]["telegram"])
+        self.assertFalse(reenabled["settings"]["telegramWallpaper"])
+        self.assertTrue(self.call("telegram-wallpaper-sync", True)["document"]["settings"]["telegramWallpaper"])
+        self.assertFalse(self.call("telegram-sync", False)["document"]["settings"]["telegram"])
+        self.apply("foggy-morning")
+        reenabled = self.call("telegram-sync", True)["document"]
+        self.assertTrue(reenabled["settings"]["telegram"])
+        self.assertTrue(reenabled["settings"]["telegramWallpaper"])
         self.assertEqual([json.loads(line) for line in self.telegram_log.read_text().splitlines()], [
             ["Field Notes", "--wallpaper=" + original["wallpaper"]],
             ["#445566", "--wallpaper=/tmp/#445566.png"],
@@ -184,6 +193,9 @@ class BridgeTest(unittest.TestCase):
             ["#445566", "--wallpaper=/tmp/#445566.png"],
             ["#445566"],
             ["Fog"],
+            ["Field Notes"],
+            ["Field Notes", "--wallpaper=" + original["wallpaper"]],
+            ["Fog", "--wallpaper=" + original["wallpaper"]],
         ])
 
     def test_optional_adapter_failure_and_export(self):

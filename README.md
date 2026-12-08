@@ -96,15 +96,17 @@ exclusions and device migration described in the
 [Chroma Obsidian guide](https://github.com/kuroki727/chroma/blob/main/docs/OBSIDIAN.md).
 
 Enable **Telegram Desktop · On** in **Appearance → Integrations**, then select
-**Copy Telegram theme path**. In Telegram Desktop go to **Settings → Chat Settings →
+**Copy Telegram theme path** under the switch. In Telegram Desktop go to **Settings → Chat Settings →
 Chat wallpaper → Choose from file**, paste the path and confirm **Keep Changes** once.
 A user verified the integration on Telegram Desktop 7.4.7 on Arch Linux with
 Hyprland. The client watches the selected local file and can reload it without
 a restart. If a client misses an update, choose the file again.
-**Sync chat wallpaper** is on by default and uses the global Fieldnote
-wallpaper. Turn it off to keep syncing colors alone. Telegram may return to its
+The nested **Sync chat wallpaper** setting is on by default and uses the global
+Fieldnote wallpaper. Turn it off to keep syncing colors alone. Telegram may return to its
 default chat wallpaper when the embedded image is removed.
-Turning off **Telegram Desktop** stops theme generation. To restore your previous theme,
+Turning off **Telegram Desktop** hides both controls and stops color and wallpaper
+updates. Fieldnote remembers your wallpaper setting when you turn Telegram back
+on. To restore your previous theme,
 select it in Telegram's Chat Settings. To undo a generated file update, run
 `chroma telegram rollback`. If needed, choose the restored file again.
 

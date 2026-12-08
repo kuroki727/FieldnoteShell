@@ -275,42 +275,18 @@ C.ManagedPopup {
                         ToolTip.visible: hovered
                         activate: () => Services.ThemeService.syncObsidian(!selected)
                     }
-                    Toggle {
-                        title: "Telegram Desktop"
-                        setting: "telegram"
-                        selected: Services.ThemeService.settings.telegram
-                        enabled: Services.ThemeService.telegramAvailable && !Services.ThemeService.busy
-                        text: Services.ThemeService.telegramAvailable
-                            ? title + (selected ? qsTr(" · On") : qsTr(" · Off"))
-                            : qsTr("Telegram Desktop · Unavailable")
-                        Accessible.name: qsTr("Generate Telegram Desktop theme")
-                        Accessible.description: qsTr("Generate a local theme for import in Telegram Desktop.")
-                        ToolTip.text: Services.ThemeService.telegramAvailable
-                            ? Accessible.description
-                            : (Services.ThemeService.telegramUnavailableReason || qsTr("Telegram Desktop is unavailable"))
-                        ToolTip.visible: hovered
-                        activate: () => Services.ThemeService.syncTelegram(!selected)
-                    }
                 }
-                Toggle {
-                    title: qsTr("Sync chat wallpaper")
-                    setting: "telegramWallpaper"
-                    selected: Services.ThemeService.settings.telegramWallpaper
-                    enabled: Services.ThemeService.settings.telegram && Services.ThemeService.telegramAvailable
-                        && !Services.ThemeService.busy
-                    Accessible.description: qsTr("Use the desktop wallpaper as the Telegram chat background.")
-                    activate: () => Services.ThemeService.syncTelegramWallpaper(!selected)
-                }
-                C.Label {
-                    visible: Services.ThemeService.settings.telegram && Services.ThemeService.telegramAvailable
+
+                TelegramIntegration {
                     Layout.fillWidth: true
-                    wrapMode: Text.Wrap
-                    text: qsTr("To activate, open Settings → Chat Settings → Chat wallpaper → Choose from file in Telegram Desktop and select Keep Changes. Keep this local theme selected to receive updates.")
-                }
-                C.Action {
-                    visible: Services.ThemeService.settings.telegram && Services.ThemeService.telegramAvailable
-                    text: qsTr("Copy Telegram theme path")
-                    onClicked: Services.System.command(["wl-copy", "--", Services.ThemeService.telegramThemePath])
+                    available: Services.ThemeService.telegramAvailable
+                    busy: Services.ThemeService.busy
+                    selected: Services.ThemeService.settings.telegram
+                    wallpaperSelected: Services.ThemeService.settings.telegramWallpaper
+                    unavailableReason: Services.ThemeService.telegramUnavailableReason
+                    onToggleRequested: enabled => Services.ThemeService.syncTelegram(enabled)
+                    onWallpaperToggleRequested: enabled => Services.ThemeService.syncTelegramWallpaper(enabled)
+                    onCopyRequested: Services.System.command(["wl-copy", "--", Services.ThemeService.telegramThemePath])
                 }
 
                 Section { text: qsTr("Advanced") }
