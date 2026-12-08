@@ -182,12 +182,19 @@ def gtk_fragment(colors):
 window.background { background-color: @window_bg_color; color: @window_fg_color; }
 .view { background-color: @view_bg_color; color: @view_fg_color; }
 .sidebar, .sidebar .view { background-color: @sidebar_bg_color; color: @sidebar_fg_color; }
-headerbar, menubar { background-image: none; background-color: @headerbar_bg_color;
-                    color: @headerbar_fg_color; border-color: @borders; }
+headerbar, menubar, toolbar, .toolbar, actionbar {
+    background-image: none; background-color: @headerbar_bg_color;
+    color: @headerbar_fg_color; border-color: @borders;
+}
 menu, popover.background, popover > contents {
     background-color: @popover_bg_color; color: @popover_fg_color; border-color: @borders;
 }
 button, entry { border-color: @borders; }
+entry {
+    background-image: none; background-color: @view_bg_color; color: @view_fg_color;
+    caret-color: @view_fg_color;
+}
+button.flat { background-image: none; background-color: transparent; color: @theme_fg_color; }
 button:not(.flat):not(.suggested-action):not(.destructive-action) {
     background-image: none; background-color: @chroma_control; color: @theme_fg_color;
 }
