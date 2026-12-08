@@ -23,14 +23,21 @@ class BridgeTest(unittest.TestCase):
         engine = self.root / "fixture-engine"
         palettes = [self.palette("Field Notes", "#112233"), self.palette("Fog", "#445566")]
         self.log = self.root / "btop-applied"
+        self.obsidian_log = self.root / "obsidian-applied"
+        self.obsidian_ready = self.root / "obsidian-ready"
         self.fake_btop = self.root / "btop"
         self.fake_btop.touch(mode=0o700)
         engine.write_text(
-            "#!/usr/bin/env python3\nimport json, sys\n"
+            "#!/usr/bin/env python3\nimport json, os, sys\n"
             f"palettes = {palettes!r}\n"
             "args = sys.argv[1:]\n"
             "if args == ['btop', 'apply']:\n"
             f"    with open({str(self.log)!r}, 'a') as log: print(json.load(sys.stdin)['name'], file=log)\n"
+            "elif args[0] == 'obsidian':\n"
+            f"    if args[1] == 'status' and not os.path.exists({str(self.obsidian_ready)!r}): sys.exit('vault unavailable')\n"
+            "    if args[1] in ('apply', 'disable'):\n"
+            f"        with open({str(self.obsidian_log)!r}, 'a') as log:\n"
+            "            print(json.load(sys.stdin)['name'] if args[1] == 'apply' else 'disabled', file=log)\n"
             "elif 'catalog' in args: print(json.dumps({'field-notes': palettes[0], 'foggy-morning': palettes[1]}))\n"
             "elif 'render' in args:\n"
             "    if any('missing' in arg for arg in args): sys.exit('fixture: image missing')\n"
@@ -105,6 +112,30 @@ class BridgeTest(unittest.TestCase):
         self.assertFalse(self.call("btop-available"))
         self.call("btop-sync", True, ok=False)
         self.assertFalse(json.loads((self.state / "active.json").read_text())["settings"]["btop"])
+
+    def test_obsidian_sync_is_local_and_tracks_wallpaper_and_palette_rollback(self):
+        original = self.apply()
+        self.assertFalse(self.call("obsidian-available")["available"])
+        self.obsidian_ready.touch()
+        self.assertTrue(self.call("obsidian-available")["available"])
+        enabled = self.call("obsidian-sync", True)["document"]
+        self.assertTrue(enabled["settings"]["obsidian"])
+        self.assertEqual(enabled["palette"], original["palette"])
+
+        self.call("commit", original | {
+            "palette": self.palette("Wallpaper", "#445566"),
+            "wallpaper": "/tmp/new-wallpaper.png",
+        })
+        restored = self.call("rollback")["document"]
+        self.assertTrue(restored["settings"]["obsidian"])
+        self.assertEqual(restored["palette"], original["palette"])
+        output = self.root / "appearance-export.json"
+        self.call("export", str(output))
+        self.assertNotIn("obsidian", json.loads(output.read_text())["settings"])
+        self.assertFalse(self.call("obsidian-sync", False)["document"]["settings"]["obsidian"])
+        self.apply("foggy-morning")
+        self.assertEqual(self.obsidian_log.read_text().splitlines(),
+                         ["Field Notes", "Wallpaper", "Field Notes", "disabled"])
 
     def test_optional_adapter_failure_and_export(self):
         self.apply(terminal=True, lock=True)

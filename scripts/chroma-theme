@@ -26,7 +26,7 @@ DEFAULTS = {
     "custom": ["#191916", "#24241F", "#E1D9C8", "#929B7C"],
     "saturation": 50, "warmth": 50, "brightness": 50, "contrast": 50, "intensity": 50,
     "automatic": True, "animate": True, "duration": 350,
-    "hyprland": False, "terminal": False, "lock": False, "gtk": False, "fuzzel": False, "btop": False,
+    "hyprland": False, "terminal": False, "lock": False, "gtk": False, "fuzzel": False, "btop": False, "obsidian": False,
 }
 TOKENS = """background backgroundAlt surface surfaceAlt surfaceElevated surfaceHover surfacePressed
  foreground foregroundSecondary foregroundMuted foregroundDisabled accent accentHover accentPressed
@@ -113,12 +113,14 @@ def atomic(path, content):
             temporary.unlink(missing_ok=True)
 
 
-def chroma(*arguments, input_text=None, group="desktop"):
+def chroma(*arguments, input_text=None, group="desktop", warnings=None):
     executable = (os.environ.get("FIELDNOTE_CHROMA") or shutil.which("chroma")
                   or str(xdg("XDG_BIN_HOME", ".local/bin") / "chroma"))
     output = subprocess.run([executable, group, *arguments], capture_output=True, text=True, timeout=60, input=input_text)
     if output.returncode:
         raise ValueError(output.stderr.strip() or "Chroma failed")
+    if warnings is not None and output.stderr.strip():
+        warnings.append(output.stderr.strip())
     return json.loads(output.stdout) if output.stdout else None
 
 
@@ -193,23 +195,33 @@ def sync_btop(palette):
     chroma("apply", input_text=json.dumps(palette), group="btop")
 
 
+def sync_obsidian(palette, enabled, warnings):
+    chroma("apply" if enabled else "disable", group="obsidian", warnings=warnings,
+           input_text=json.dumps(palette) if enabled else None)
+
+
 def transaction(command, payload):
     STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
     with (STATE / "operation.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         previous = active()
-        enabled = (previous or {}).get("settings", {}).get("btop", False)
-        if command == "btop-sync":
+        local_integrations = {key: (previous or {}).get("settings", {}).get(key, False)
+                              for key in ("btop", "obsidian")}
+        if command in ("btop-sync", "obsidian-sync"):
+            target = command.removesuffix("-sync")
             prefs = settings((previous or {}).get("settings", {}))
-            prefs["btop"] = payload
+            prefs[target] = payload
             settings(prefs)
             wallpaper = (previous or {}).get("wallpaper", "")
             palette = previous["palette"] if previous else render(prefs, wallpaper)
-            if payload:
+            warnings = []
+            if target == "obsidian":
+                sync_obsidian(palette, payload, warnings)
+            elif payload:
                 sync_btop(palette)
             candidate = {"settings": prefs, "wallpaper": wallpaper, "palette": palette}
             atomic(STATE / "active.json", json.dumps(candidate))
-            return {"document": candidate, "warnings": []}
+            return {"document": candidate, "warnings": warnings}
         if command == "rollback":
             candidate = read(STATE / "previous.json")
             if not isinstance(candidate, dict) or not isinstance(candidate.get("wallpaper"), str):
@@ -226,7 +238,7 @@ def transaction(command, payload):
                 raise ValueError("Invalid wallpaper path")
             palette = (render(prefs, wallpaper) if command == "apply" else validate(payload["palette"]))
             candidate = {"settings": prefs, "wallpaper": wallpaper, "palette": palette}
-        candidate["settings"]["btop"] = enabled
+        candidate["settings"].update(local_integrations)
         if candidate != read(STATE / "active.json"):
             if previous and candidate["palette"] != previous["palette"]:
                 atomic(STATE / "previous.json", json.dumps(previous))
@@ -234,23 +246,35 @@ def transaction(command, payload):
         if active() != candidate:
             raise OSError("Could not verify the committed theme")
         warnings = optional_adapters(candidate)
-        if enabled:
+        if local_integrations["btop"]:
             try:
                 sync_btop(candidate["palette"])
             except (ValueError, OSError, subprocess.SubprocessError) as error:
                 warnings.append(f"btop: {error}")
+        if local_integrations["obsidian"]:
+            try:
+                sync_obsidian(candidate["palette"], True, warnings)
+            except (ValueError, OSError, subprocess.SubprocessError) as error:
+                warnings.append(f"Obsidian: {error}")
         return {"document": candidate, "warnings": warnings}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["catalog", "render", "commit", "apply", "rollback",
-                        "clear-cache", "export", "import", "lock-config", "btop-available", "btop-sync"])
+                        "clear-cache", "export", "import", "lock-config", "btop-available", "btop-sync",
+                        "obsidian-available", "obsidian-sync"])
     parser.add_argument("argument", nargs="?")
     args = parser.parse_args()
     command, argument = args.command, args.argument
     if command == "btop-available":
         return bool(shutil.which("btop"))
+    if command == "obsidian-available":
+        try:
+            chroma("status", group="obsidian")
+            return {"available": True}
+        except (ValueError, OSError, subprocess.SubprocessError) as error:
+            return {"available": False, "reason": str(error)}
     if command == "catalog":
         return chroma("catalog")
     if command == "clear-cache":
@@ -262,7 +286,8 @@ def main():
         path = Path(argument)
         # Exports are user files, never silently replaced.
         with path.open("x") as output:
-            json.dump({"version": 1, "settings": document["settings"], "palette": document["palette"]}, output, indent=2)
+            prefs = {key: value for key, value in document["settings"].items() if key != "obsidian"}
+            json.dump({"version": 1, "settings": prefs, "palette": document["palette"]}, output, indent=2)
         return None
     if command == "import":
         imported = read(Path(argument))

@@ -78,6 +78,7 @@ The shell interpolates semantic colors during live changes. **Restore previous t
 | Hyprlock | When enabled, the launcher colors the temporary Hyprlock configuration for the next lock. The config transformation is covered by a fixture test. An authenticated lock was outside the Chroma integration test. |
 | GTK and Fuzzel | Write optional fragments for manual import in compatible configs. |
 | btop | The Integrations button immediately applies the current Chroma palette and follows subsequent palette changes in all four modes. |
+| Obsidian | Writes a local CSS snippet and follows committed palettes and wallpaper-driven changes. Turning it off deactivates only the Chroma snippet. |
 
 In **Appearance → Integrations**, choose **btop · On** to synchronize btop
 colors. **btop · Off** stops future writes and leaves the last theme selected.
@@ -85,7 +86,16 @@ The button is disabled when btop is unavailable. In btop 1.4.8, press **Ctrl+R**
 to read the updated theme in an open instance. Chroma's `btop rollback` command
 restores the latest btop file changes from its backup journal.
 
-Build Chroma from the `main` branch for the desktop palette CLI and the btop adapter. The published `v0.3.0` tag predates both commands.
+Configure the vault in Chroma’s local `obsidian.toml`, then open
+**Appearance → Integrations → Obsidian · On**. The switch applies the current
+palette and stays on across shell restarts. Chroma keeps the selected Obsidian
+theme and other CSS snippets. If either the application or vault is unavailable,
+hover over the disabled button for the reason. Git-synced vaults need the
+exclusions and device migration described in the
+[Chroma Obsidian guide](https://github.com/kuroki727/chroma/blob/main/docs/OBSIDIAN.md).
+
+Build Chroma from a revision that provides the desktop palette CLI and both
+integration commands. The published `v0.3.0` tag predates them.
 
 ```bash
 git clone https://github.com/kuroki727/chroma.git
@@ -94,6 +104,7 @@ cargo build --release --locked
 chroma_bin="${XDG_BIN_HOME:-$HOME/.local/bin}/chroma"
 target/release/chroma desktop catalog >/dev/null &&
   target/release/chroma btop --help >/dev/null &&
+  target/release/chroma obsidian --help >/dev/null &&
   install -Dm755 target/release/chroma "$chroma_bin"
 ```
 

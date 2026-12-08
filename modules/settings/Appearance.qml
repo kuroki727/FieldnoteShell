@@ -30,6 +30,7 @@ C.ManagedPopup {
     Component.onCompleted: {
         Services.ThemeService.loadCatalog();
         Services.ThemeService.checkBtop();
+        Services.ThemeService.checkObsidian();
     }
     Connections {
         target: Services.ThemeService
@@ -256,6 +257,22 @@ C.ManagedPopup {
                             ? Accessible.description : qsTr("btop is not installed")
                         ToolTip.visible: hovered
                         activate: () => Services.ThemeService.syncBtop(!selected)
+                    }
+                    Toggle {
+                        title: "Obsidian"
+                        setting: "obsidian"
+                        selected: Services.ThemeService.settings.obsidian
+                        enabled: Services.ThemeService.obsidianAvailable && !Services.ThemeService.busy
+                        text: Services.ThemeService.obsidianAvailable
+                            ? title + (selected ? qsTr(" · On") : qsTr(" · Off"))
+                            : qsTr("Obsidian · Unavailable")
+                        Accessible.name: qsTr("Sync Obsidian theme")
+                        Accessible.description: qsTr("Synchronize the Chroma CSS snippet in the configured Obsidian vault.")
+                        ToolTip.text: Services.ThemeService.obsidianAvailable
+                            ? Accessible.description
+                            : (Services.ThemeService.obsidianUnavailableReason || qsTr("Obsidian or its vault is unavailable"))
+                        ToolTip.visible: hovered
+                        activate: () => Services.ThemeService.syncObsidian(!selected)
                     }
                 }
 
