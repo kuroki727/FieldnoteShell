@@ -61,7 +61,7 @@ case ${1:-} in
         configs=(--config "$root/kitty/fieldnote.conf")
         if [[ -s $theme_generated/kitty.conf ]]; then configs+=(--config "$theme_generated/kitty.conf"); fi
         exec kitty "${configs[@]}" ;;
-    files) exec env GTK_THEME=Adwaita:dark thunar ;;
+    files) exec thunar ;;
     lock)
         # Hold one mutex for both backends across the entire foreground lock.
         umask 077
