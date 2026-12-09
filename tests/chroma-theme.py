@@ -25,6 +25,8 @@ class BridgeTest(unittest.TestCase):
         self.log = self.root / "btop-applied"
         self.obsidian_log = self.root / "obsidian-applied"
         self.obsidian_ready = self.root / "obsidian-ready"
+        self.neovim_log = self.root / "neovim-applied"
+        self.neovim_ready = self.root / "neovim-ready"
         self.telegram_log = self.root / "telegram-applied"
         self.telegram_ready = self.root / "telegram-ready"
         self.fake_btop = self.root / "btop"
@@ -39,6 +41,12 @@ class BridgeTest(unittest.TestCase):
             f"    if args[1] == 'status' and not os.path.exists({str(self.obsidian_ready)!r}): sys.exit('vault unavailable')\n"
             "    if args[1] in ('apply', 'disable'):\n"
             f"        with open({str(self.obsidian_log)!r}, 'a') as log:\n"
+            "            print(json.load(sys.stdin)['name'] if args[1] == 'apply' else 'disabled', file=log)\n"
+            "elif args[0] == 'neovim':\n"
+            f"    if args[1] != 'disable' and not os.path.exists({str(self.neovim_ready)!r}): sys.exit('Neovim unavailable')\n"
+            "    if args[1] == 'status': print(json.dumps({'path': '/tmp/nvim-palette.json'}))\n"
+            "    if args[1] in ('apply', 'disable'):\n"
+            f"        with open({str(self.neovim_log)!r}, 'a') as log:\n"
             "            print(json.load(sys.stdin)['name'] if args[1] == 'apply' else 'disabled', file=log)\n"
             "elif args[0] == 'telegram':\n"
             f"    if not os.path.exists({str(self.telegram_ready)!r}): sys.exit('Telegram unavailable')\n"
@@ -144,6 +152,27 @@ class BridgeTest(unittest.TestCase):
         self.apply("foggy-morning")
         self.assertEqual(self.obsidian_log.read_text().splitlines(),
                          ["Field Notes", "Wallpaper", "Field Notes", "disabled"])
+
+    def test_neovim_sync_tracks_palette_and_restores_on_disable(self):
+        initial = self.apply()
+        self.assertFalse(self.call("neovim-available")["available"])
+        self.call("neovim-sync", True, ok=False)
+        self.assertFalse(json.loads((self.state / "active.json").read_text())["settings"]["neovim"])
+        self.neovim_ready.touch()
+        self.assertTrue(self.call("neovim-available")["available"])
+        self.assertTrue(self.call("neovim-sync", True)["document"]["settings"]["neovim"])
+        changed = self.apply("foggy-morning")
+        self.assertTrue(changed["settings"]["neovim"])
+        restored = self.call("rollback")["document"]
+        self.assertTrue(restored["settings"]["neovim"])
+        export = self.root / "export.json"
+        self.call("export", str(export))
+        self.assertNotIn("neovim", json.loads(export.read_text())["settings"])
+        self.neovim_ready.unlink()
+        self.assertFalse(self.call("neovim-sync", False)["document"]["settings"]["neovim"])
+        self.assertEqual(self.neovim_log.read_text().splitlines(), [
+            initial["palette"]["name"], changed["palette"]["name"], restored["palette"]["name"], "disabled",
+        ])
 
     def test_telegram_sync_is_local_and_tracks_commits(self):
         original = self.apply()

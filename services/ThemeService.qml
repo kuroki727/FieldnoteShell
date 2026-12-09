@@ -19,7 +19,7 @@ Singleton {
         custom: ["#191916", "#24241F", "#E1D9C8", "#929B7C"],
         saturation: 50, warmth: 50, brightness: 50, contrast: 50, intensity: 50,
         automatic: true, animate: true, duration: 350,
-        hyprland: false, terminal: false, lock: false, gtk: false, fuzzel: false, btop: false, obsidian: false, telegram: false, telegramWallpaper: true
+        hyprland: false, terminal: false, lock: false, gtk: false, fuzzel: false, btop: false, obsidian: false, telegram: false, telegramWallpaper: true, neovim: false
     })
     readonly property var active: current ?? previous
     readonly property var settings: active?.settings ?? defaults
@@ -27,8 +27,10 @@ Singleton {
     readonly property string wallpaper: Local.State.wallpaper
     readonly property bool generating: job?.action === "render"
     readonly property bool applying: job?.action === "commit" || job?.action === "apply" || job?.action === "btop-sync" || job?.action === "obsidian-sync"
-        || job?.action === "telegram-sync" || job?.action === "telegram-wallpaper-sync"
+        || job?.action === "telegram-sync" || job?.action === "telegram-wallpaper-sync" || job?.action === "neovim-sync"
     readonly property bool busy: process.running || job !== null
+    property bool neovimAvailable: false
+    property string neovimUnavailableReason: ""
     property bool btopAvailable: false
     property bool obsidianAvailable: false
     property string obsidianUnavailableReason: ""
@@ -87,7 +89,7 @@ Singleton {
     function decode(text) {
         try {
             const value = JSON.parse(text);
-            if (value.settings) value.settings = Object.assign({btop: false, obsidian: false, telegram: false, telegramWallpaper: true}, value.settings);
+            if (value.settings) value.settings = Object.assign({btop: false, obsidian: false, telegram: false, telegramWallpaper: true, neovim: false}, value.settings);
             if (valid(value.palette) && value.settings && typeof value.wallpaper === "string"
                     && Object.keys(defaults).every(key => typeof value.settings[key] === typeof defaults[key])
                     && Array.isArray(value.settings.custom) && value.settings.custom.length === 4
@@ -147,6 +149,14 @@ Singleton {
         finished?.done?.(code === 0, value);
         if (next && !busy) run(next.action, next.argument, next.done, true, next.quiet);
 
+    }
+
+    function checkNeovim() {
+        neovimProbe.running = true;
+    }
+
+    function syncNeovim(enabled) {
+        return run("neovim-sync", JSON.stringify(enabled), () => checkNeovim());
     }
 
     function checkBtop() {
@@ -239,6 +249,22 @@ Singleton {
             service.initialStateRead = true;
         }
         onLoadFailed: service.initialStateRead = true
+    }
+
+    Process {
+        id: neovimProbe
+        command: [service.bridge, "neovim-available"]
+        stdout: StdioCollector { id: neovimProbeOutput }
+        onExited: code => {
+            service.neovimAvailable = false;
+            service.neovimUnavailableReason = "";
+            if (code !== 0) return;
+            try {
+                const status = JSON.parse(neovimProbeOutput.text);
+                service.neovimAvailable = status.available === true;
+                service.neovimUnavailableReason = status.reason ?? "";
+            } catch (_) {}
+        }
     }
 
     Process {

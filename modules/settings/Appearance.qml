@@ -30,6 +30,7 @@ C.ManagedPopup {
     Component.onCompleted: {
         Services.ThemeService.loadCatalog();
         Services.ThemeService.checkBtop();
+        Services.ThemeService.checkNeovim();
         Services.ThemeService.checkObsidian();
         Services.ThemeService.checkTelegram();
     }
@@ -258,6 +259,22 @@ C.ManagedPopup {
                             ? Accessible.description : qsTr("btop is not installed")
                         ToolTip.visible: hovered
                         activate: () => Services.ThemeService.syncBtop(!selected)
+                    }
+                    Toggle {
+                        title: "Neovim"
+                        setting: "neovim"
+                        selected: Services.ThemeService.settings.neovim
+                        enabled: (Services.ThemeService.neovimAvailable || selected) && !Services.ThemeService.busy
+                        text: Services.ThemeService.neovimAvailable || selected
+                            ? title + (selected ? qsTr(" · On") : qsTr(" · Off"))
+                            : qsTr("Neovim · Unavailable")
+                        Accessible.name: qsTr("Sync Neovim theme")
+                        Accessible.description: qsTr("Synchronize the Chroma colorscheme in running Neovim instances.")
+                        ToolTip.text: Services.ThemeService.neovimAvailable
+                            ? Accessible.description
+                            : (Services.ThemeService.neovimUnavailableReason || qsTr("Neovim is unavailable"))
+                        ToolTip.visible: hovered
+                        activate: () => Services.ThemeService.syncNeovim(!selected)
                     }
                     Toggle {
                         title: "Obsidian"

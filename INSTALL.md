@@ -43,6 +43,7 @@ Enable adapters in **Appearance → Integrations**, then press **Apply**.
 - Hyprland uses the generated border colors immediately through IPC and reads them again when loading `hypr/appearance.lua`.
 - Kitty automatically uses the generated fragment at the next launch through `./scripts/fieldnote terminal`. Other Kitty profiles can include the generated `kitty.conf` explicitly.
 - Hyprlock uses a temporary configuration at the next lock through Fieldnote. The base file remains in `hypr/hyprlock.conf`.
+- Neovim uses the optional runtime from Chroma. Load it after your usual colorscheme, then enable **Neovim** under **Appearance → Integrations**. Palette and wallpaper commits update running editors. Turning the integration off restores the previous colorscheme in each configured editor. [Chroma Neovim setup](https://github.com/kuroki727/chroma/blob/main/docs/NEOVIM.md)
 - GTK 3 and GTK 4 read the same generated stylesheet. After the first Apply, add an `@import url("...");` at the top of each user stylesheet (`gtk-3.0/gtk.css` and `gtk-4.0/gtk.css` under `${XDG_CONFIG_HOME:-$HOME/.config}`). Use the absolute path to `${XDG_DATA_HOME:-$HOME/.local/share}/fieldnote/generated/gtk.css`. Palette changes and rollback rewrite the fragment. Disabling GTK clears it. GTK does not guarantee that running apps reload imported CSS. Open a new application process if existing windows keep their old colors. Applications with their own stylesheets may still draw some controls with their own colors.
 - Add an `include` for the generated `fuzzel.ini` in your Fuzzel config.
 
