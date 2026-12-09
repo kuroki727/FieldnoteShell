@@ -16,7 +16,8 @@ flock -n 9 || exit 0
 exec >>"$state/session.log" 2>&1
 printf '[%s] Fieldnote session started (%s)\n' "$(date -Is)" "$HYPRLAND_INSTANCE_SIGNATURE"
 export XDG_CURRENT_DESKTOP=Hyprland
-dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE || true
+dbus-update-activation-environment --systemd \
+    WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE QT_QPA_PLATFORMTHEME || true
 hypridle 9>&- &
 idle=$!
 agent=

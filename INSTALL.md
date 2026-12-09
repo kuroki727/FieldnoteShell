@@ -9,7 +9,8 @@ Run installation outside Hyprland if you want to avoid changing the config watch
 - `hypr/fieldnote-project` points to the checkout.
 - `hypr/hyprland.lua` loads the Fieldnote Lua modules through that link.
 - `hypr/hypridle.conf` and `hypr/hyprlock.conf` configure the idle daemon and default locker.
-- `xdg-desktop-portal/hyprland-portals.conf` configures the portal backend.
+- `xdg-desktop-portal/hyprland-portals.conf` routes file dialogs to GTK and screen casting and screenshots to Hyprland.
+- The Hyprland session defaults `QT_QPA_PLATFORMTHEME` to `xdgdesktopportal` for Qt builds with that plugin and exports it for D-Bus-activated apps. An existing platform theme override takes precedence. Restart the session and reopen apps after updating this setting. Firefox uses the portal by default when available.
 
 The installer warns before replacing existing entries and saves the originals under `${XDG_STATE_HOME:-$HOME/.local/state}/fieldnote/original`. It refuses to replace real directories or overwrite entries changed since installation on a repeat run. The user's existing Fieldnote settings are retained.
 

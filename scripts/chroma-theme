@@ -182,6 +182,8 @@ def gtk_fragment(colors):
 window.background { background-color: @window_bg_color; color: @window_fg_color; }
 .view { background-color: @view_bg_color; color: @view_fg_color; }
 .sidebar, .sidebar .view { background-color: @sidebar_bg_color; color: @sidebar_fg_color; }
+filechooser placessidebar row { color: @sidebar_fg_color; }
+filechooser placessidebar row:selected { color: @theme_selected_fg_color; }
 headerbar, menubar, toolbar, .toolbar, actionbar {
     background-image: none; background-color: @headerbar_bg_color;
     color: @headerbar_fg_color; border-color: @borders;
