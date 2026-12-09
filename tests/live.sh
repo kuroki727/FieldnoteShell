@@ -5,14 +5,26 @@ source "$root/scripts/shell-path.sh"
 config=$shell_config
 if instance=$(find_shell); then config=$(jq -er .config_path <<<"$instance"); fi
 ipc() { timeout 3 qs ipc -p "$config" call fieldnote "$@"; }
-logs() { qs log --no-color -p "$config"; }
-new_logs() { logs | tail -n "+$((baseline + 1))"; }
+logs() { qs log --no-color --log-times -p "$config"; }
+new_logs() {
+    logs | awk -v since="$baseline" 'substr($0, 1, 23) >= since'
+}
+await_view() {
+    local view=$1
+    for ((attempt = 0; attempt < 30; attempt++)); do
+        if ipc status 2>/dev/null | grep -Eq " · $view$"; then return 0; fi
+        sleep .15
+    done
+    printf 'Timed out waiting for the %s view\n' "$view" >&2
+    return 1
+}
 ready() {
     local log
     for ((attempt = 0; attempt < 30; attempt++)); do
-        log=$(new_logs 2>/dev/null) || log=
-        if grep -Fq 'Configuration Loaded' <<<"$log" &&
-            ipc status 2>/dev/null | grep -q '^Fieldnote · '; then return; fi
+        if ipc status 2>/dev/null | grep -q '^Fieldnote · '; then
+            log=$(new_logs 2>/dev/null) || log=
+            if grep -Fq 'Configuration Loaded' <<<"$log"; then return; fi
+        fi
         sleep .2
     done
     logs >&2
@@ -24,11 +36,10 @@ monitors=$(hyprctl -j monitors | jq -ce 'map(.name) | select(length > 0)')
 instances=$(qs list -j -p "$config")
 if [[ $instances == "No running instances"* ]]; then instances='[]'; fi
 count=$(jq -er 'if type == "array" then length else error("Expected an instance list") end' <<<"$instances")
-baseline=0
+baseline=$(date "+%Y-%m-%d %H:%M:%S")
 if ((count == 0)); then
     setsid --fork "$1/scripts/session-tools" </dev/null >/dev/null 2>&1
 else
-    baseline=$(logs | wc -l)
     ipc reload
 fi
 ready
@@ -43,15 +54,15 @@ overlay_visible() {
     hyprctl -j layers | jq -e --argjson pid "$pid" '
         any(.[] | .levels[][]; .namespace == "fieldnote-panel" and .pid == $pid and .w > 0 and .h > 0)' >/dev/null
 }
-for view in launcher calendar notifications power battery wallpaper wifi bluetooth ethernet audio brightness lock-preview audio audio audio; do
+for view in launcher calendar notifications power battery wallpaper wifi bluetooth ethernet audio brightness lock-preview appearance audio audio audio; do
     ipc toggle "$view"
-    ipc status | grep -E " · $view$"
+    await_view "$view"
     for ((attempt = 0; attempt < 20; attempt++)); do
         if overlay_visible; then break; fi
         sleep .05
     done
     ipc toggle "$view"
-    ipc status | grep -q ' · idle$'
+    await_view idle
     if ((attempt == 20)); then
         printf 'Hyprland did not map the %s overlay\n' "$view" >&2
         exit 1

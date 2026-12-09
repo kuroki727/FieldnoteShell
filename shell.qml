@@ -74,7 +74,7 @@ ShellRoot {
             else if (shell.activeScreen)
                 Services.State.toggle(view, shell.activeScreen);
         }
-        function reload(): void { Quickshell.reload(false); }
+        function reload(): void { Qt.callLater(() => Quickshell.reload(false)); }
         function status(): string { return "Fieldnote · " + (Theme.chromaPalette && !Services.ThemeService.active ? "Chroma" : Services.ThemeService.name) + " · " + (Services.State.view || "idle"); }
     }
     Variants {
