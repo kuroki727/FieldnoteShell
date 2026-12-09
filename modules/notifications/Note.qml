@@ -7,7 +7,7 @@ import "../../themes"
 Rectangle {
     id: note
     required property var entry
-    signal dismiss()
+    signal dismiss(real notificationId)
     property bool inArchive: false
     implicitHeight: content.implicitHeight + 16
     color: inArchive ? "transparent" : Theme.raised
@@ -53,7 +53,7 @@ Rectangle {
                 color: Theme.secondary
                 font.pixelSize: Theme.captionSize
             }
-            C.Action { text: "×"; Accessible.name: qsTr("Dismiss"); onClicked: note.dismiss() }
+            C.Action { text: "×"; Accessible.name: qsTr("Dismiss"); onClicked: note.dismiss(note.entry.id) }
         }
         C.Label {
             Layout.fillWidth: true

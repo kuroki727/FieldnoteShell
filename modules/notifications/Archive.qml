@@ -21,7 +21,7 @@ C.ManagedPopup {
         RowLayout {
             Layout.fillWidth: true
             C.Label { Layout.fillWidth: true; text: "Notifications"; font.family: Theme.prose; font.pixelSize: Theme.headingSize }
-            C.Action { text: "Clear"; enabled: window.bus.history.length > 0; onClicked: window.bus.clear() }
+            C.Action { text: "Clear"; enabled: window.bus.history.length > 0 || window.bus.pending.length > 0; onClicked: window.bus.clear() }
             C.Action { text: "×"; Accessible.name: "Close"; onClicked: window.closePopup() }
         }
         C.Action {
@@ -48,7 +48,7 @@ C.ManagedPopup {
                     Layout.fillWidth: true
                     entry: record.modelData
                     inArchive: true
-                    onDismiss: window.bus.dismiss(entry)
+                    onDismiss: notificationId => window.bus.dismiss(notificationId)
                 }
             }
         }

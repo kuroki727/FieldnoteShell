@@ -7,6 +7,7 @@ PanelWindow {
     id: window
     default property alias panelContent: paper.data
     property bool keyboard: true
+    property bool decorated: true
     property real surfaceOpacity: 1
     property real surfaceRadius: Theme.radius
     WlrLayershell.layer: WlrLayer.Overlay
@@ -21,9 +22,9 @@ PanelWindow {
         id: paper
         anchors.fill: parent
         radius: window.surfaceRadius
-        color: Theme.surface
+        color: window.decorated ? Theme.surface : "transparent"
         opacity: window.surfaceOpacity
-        border.width: Theme.stroke
+        border.width: window.decorated ? Theme.stroke : 0
         border.color: Theme.border
     }
 }

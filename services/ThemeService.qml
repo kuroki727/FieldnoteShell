@@ -49,6 +49,7 @@ Singleton {
     property var job: null
     property var pending: null
     signal reported(string message)
+    signal operationFinished(string action, bool ok)
 
     // Palette documents are replaced as a unit. The renderer never receives
     // individual changes to the keys of an already accepted document.
@@ -61,7 +62,7 @@ Singleton {
     function configure(forLock = false) {
         lockOnly = forLock;
         Theme.themeDuration = Qt.binding(() => settings.animate && !lockOnly ? settings.duration : 0);
-        Theme.semantic = Qt.binding(() => !lockOnly || settings.lock ? active?.palette?.colors ?? null : null);
+        Theme.semantic = Qt.binding(() => active?.palette?.colors ?? null);
     }
 
     function bootstrap() {
@@ -147,6 +148,7 @@ Singleton {
             observed = null;
         }
         finished?.done?.(code === 0, value);
+        if (finished) operationFinished(finished.action, code === 0);
         if (next && !busy) run(next.action, next.argument, next.done, true, next.quiet);
 
     }

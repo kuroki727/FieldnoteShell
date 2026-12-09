@@ -7,6 +7,7 @@ C.Overlay {
     id: window
     required property var bus
     keyboard: false
+    decorated: false
     anchors.right: true
     margins.right: 12
     implicitWidth: Math.min(380, screen?.width ?? 380)
@@ -21,9 +22,7 @@ C.Overlay {
                 required property var modelData
                 Layout.fillWidth: true
                 entry: modelData
-                onDismiss: {
-                    if (entry.ref) entry.ref.dismiss();
-                }
+                onDismiss: notificationId => window.bus.dismiss(notificationId)
             }
         }
     }

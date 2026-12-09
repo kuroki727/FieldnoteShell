@@ -15,6 +15,7 @@ C.ManagedPopup {
     implicitHeight: Math.min(610, (output?.height ?? 720) - 80)
     property var draft: (Object.assign({}, Services.ThemeService.settings))
     property bool dirty: false
+    property string applyingAction: ""
     property int tab: 0
     onTabChanged: {
         appearanceScroll.cancelFlick();
@@ -31,13 +32,6 @@ C.ManagedPopup {
         dirty = true;
     }
 
-    function refresh(ok) {
-        if (ok) {
-            draft = Object.assign({}, Services.ThemeService.settings);
-            dirty = false;
-        }
-    }
-
     Component.onCompleted: {
         Services.ThemeService.loadCatalog();
         Services.ThemeService.checkBtop();
@@ -49,6 +43,14 @@ C.ManagedPopup {
         target: Services.ThemeService
         function onSettingsChanged() {
             if (!page.dirty) page.draft = Object.assign({}, Services.ThemeService.settings);
+        }
+        function onOperationFinished(action, ok) {
+            if (page.applyingAction !== action) return;
+            page.applyingAction = "";
+            if (ok) {
+                page.draft = Object.assign({}, Services.ThemeService.settings);
+                page.dirty = false;
+            }
         }
     }
 
@@ -270,7 +272,7 @@ C.ManagedPopup {
                     visible: page.tab === 1
                     spacing: 4
                     Section { text: qsTr("Desktop") }
-                    C.Label { text: qsTr("Fieldnote Shell · Always on"); color: Theme.secondary }
+                    C.Label { text: qsTr("Fieldnote Shell · Always on"); color: Qt.tint(Theme.secondary, Qt.alpha(Theme.ink, 0.25)) }
                     Repeater {
                         model: [
                             ["Hyprland", "hyprland", "preferences-desktop-display-symbolic"],
@@ -364,7 +366,9 @@ C.ManagedPopup {
                         C.Action {
                             text: qsTr("Restore previous theme")
                             enabled: !Services.ThemeService.busy && Services.ThemeService.previous !== null
-                            onClicked: Services.ThemeService.run("rollback", undefined, page.refresh)
+                            onClicked: {
+                                if (Services.ThemeService.run("rollback")) page.applyingAction = "rollback";
+                            }
                         }
                         C.Action {
                             text: qsTr("Restore defaults")
@@ -388,7 +392,9 @@ C.ManagedPopup {
                             C.Action {
                                 text: qsTr("Import")
                                 enabled: !Services.ThemeService.busy && themeFile.text.startsWith("/")
-                                onClicked: Services.ThemeService.run("import", themeFile.text, page.refresh)
+                                onClicked: {
+                                    if (Services.ThemeService.run("import", themeFile.text)) page.applyingAction = "import";
+                                }
                             }
                             C.Action {
                                 text: qsTr("Export")
@@ -422,7 +428,7 @@ C.ManagedPopup {
                 text: page.dirty ? qsTr("Apply") : qsTr("Regenerate")
                 enabled: !Services.ThemeService.busy
                 onClicked: {
-                    Services.ThemeService.apply(page.draft, page.refresh);
+                    if (Services.ThemeService.apply(page.draft)) page.applyingAction = "apply";
                 }
             }
         }

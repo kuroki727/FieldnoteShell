@@ -18,37 +18,68 @@ Scope {
 
     function receive(notification) {
         notification.tracked = true;
+        const entry = { id: notification.id, ref: notification };
+        pending = [entry, ...pending];
+        notificationSignals.createObject(bus, {target: notification, notificationId: entry.id});
+        update(entry.id, notification.lastGeneration);
+    }
+
+    function update(id, carriedOver = false) {
+        const entry = pending.find(item => item.id === id);
+        if (!entry) return;
+        const notification = entry.ref;
+        // Quickshell exposes the raw D-Bus expiration timeout in milliseconds.
         const timeout = notification.expireTimeout;
         const urgent = notification.urgency === NotificationUrgency.Critical;
-        const lifetime = timeout < 0 ? (urgent ? 0 : 6000) : timeout * 1000;
-        const entry = {
-            id: notification.id,
+        const lifetime = timeout < 0 ? (urgent ? 0 : 6000) : timeout;
+        const now = Date.now();
+        Object.assign(entry, {
             application: notification.appName || "Application",
             icon: notification.appIcon,
-            receivedAt: new Date(),
+            receivedAt: new Date(now),
             summary: notification.summary,
             body: notification.body,
-            ref: notification,
             urgent,
-            unread: !viewingHistory && !notification.lastGeneration,
-            expires: lifetime > 0 ? Date.now() + lifetime : 0,
-            toastUntil: Date.now() + (lifetime > 0 ? Math.min(lifetime, 12000) : 9000)
-        };
-        pending = [entry, ...pending.filter(old => old.id !== entry.id)];
-        if (!notification.transient) {
-            history = [entry, ...history.filter(old => old.id !== entry.id)].slice(0, 100);
-        }
-        if ((!Services.State.dnd || urgent) && !notification.lastGeneration)
-            toasts = [entry, ...toasts.filter(old => old.id !== entry.id)].slice(0, 3);
-        notification.closed.connect(() => {
-            entry.ref = null;
-            pending = pending.filter(old => old !== entry);
-            toasts = toasts.filter(old => old !== entry);
-            history = [...history];
-            reschedule();
+            unread: !viewingHistory && !carriedOver,
+            expires: lifetime > 0 ? now + lifetime : 0,
+            toastUntil: now + (lifetime > 0 ? Math.min(lifetime, 12000) : 9000)
         });
+        const archived = history.filter(old => old.id !== entry.id);
+        history = notification.transient ? archived : [entry, ...archived].slice(0, 100);
+        const visible = toasts.filter(old => old.id !== entry.id);
+        toasts = (!Services.State.dnd || urgent) && !carriedOver
+            ? [entry, ...visible].slice(0, 3) : visible;
         reschedule();
     }
+
+    Component {
+        id: notificationSignals
+        Connections {
+            id: watcher
+            required property real notificationId
+            // A replacement updates the same Notification object, without onNotification.
+            // Refresh once after all its properties have been updated.
+            function refresh() { if (target) bus.update(notificationId); }
+            function onAppNameChanged() { Qt.callLater(refresh); }
+            function onAppIconChanged() { Qt.callLater(refresh); }
+            function onSummaryChanged() { Qt.callLater(refresh); }
+            function onBodyChanged() { Qt.callLater(refresh); }
+            function onUrgencyChanged() { Qt.callLater(refresh); }
+            function onTransientChanged() { Qt.callLater(refresh); }
+            function onExpireTimeoutChanged() { Qt.callLater(refresh); }
+            function onActionsChanged() { Qt.callLater(refresh); }
+            function onClosed() {
+                target = null;
+                bus.pending = bus.pending.filter(item => item.id !== notificationId);
+                bus.toasts = bus.toasts.filter(item => item.id !== notificationId);
+                bus.history = bus.history.map(item => item.id === notificationId
+                    ? Object.assign({}, item, {ref: null}) : item);
+                bus.reschedule();
+                watcher.destroy();
+            }
+        }
+    }
+
     function reschedule() {
         timeoutTimer.stop();
         const deadlines = pending.filter(item => item.expires > 0).map(item => item.expires)
@@ -58,14 +89,21 @@ Scope {
             timeoutTimer.start();
         }
     }
-    function dismiss(entry) {
-        if (entry.ref) entry.ref.dismiss();
-        history = history.filter(item => item !== entry);
+    function dismiss(id) {
+        const notification = pending.find(item => item.id === id)?.ref;
+        history = history.filter(item => item.id !== id);
+        pending = pending.filter(item => item.id !== id);
+        toasts = toasts.filter(item => item.id !== id);
+        notification?.dismiss();
+        reschedule();
     }
     function clear() {
-        const entries = [...pending];
+        const entries = pending;
         history = [];
-        for (const entry of entries) if (entry.ref) entry.ref.dismiss();
+        pending = [];
+        toasts = [];
+        for (const entry of entries) entry.ref?.dismiss();
+        reschedule();
     }
 
     Loader {

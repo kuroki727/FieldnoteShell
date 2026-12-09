@@ -15,6 +15,8 @@ if [[ $mode != --portable ]]; then
         xargs -0 /usr/lib/qt6/bin/qmlformat --ignore-settings >/dev/null
     /usr/lib/qt6/bin/qmlformat --ignore-settings shell.qml lock.qml >/dev/null
     QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software /usr/lib/qt6/bin/qmltestrunner -input tests
+    bash tests/notifications.sh
+    bash tests/lock-startup.sh
 fi
 tests/install.sh
 git diff --check

@@ -239,6 +239,26 @@ class BridgeTest(unittest.TestCase):
         self.apply(gtk=False)
         self.assertEqual(stylesheet.read_text(), "")
 
+    def test_hyprland_and_fuzzel_follow_commits_and_disable(self):
+        hyprland = self.generated / "hyprland.colors"
+        fuzzel = self.generated / "fuzzel.ini"
+        self.apply(hyprland=True, fuzzel=True)
+        self.assertEqual(hyprland.read_text(), "112233\n112233\n")
+        self.assertIn("background=112233ff", fuzzel.read_text())
+
+        self.apply("foggy-morning")
+        self.assertEqual(hyprland.read_text(), "445566\n445566\n")
+        self.assertIn("background=445566ff", fuzzel.read_text())
+        self.call("rollback")
+        self.assertEqual(hyprland.read_text(), "112233\n112233\n")
+        self.assertIn("background=112233ff", fuzzel.read_text())
+
+        document = self.apply(hyprland=False, fuzzel=False)
+        self.assertFalse(document["settings"]["hyprland"])
+        self.assertFalse(document["settings"]["fuzzel"])
+        self.assertEqual(hyprland.read_text(), "929b7c\n41433a\n")
+        self.assertEqual(fuzzel.read_text(), "")
+
     def test_optional_adapter_failure_and_export(self):
         self.apply(terminal=True, lock=True)
         self.assertIn("color15 #112233", (self.generated / "kitty.conf").read_text())

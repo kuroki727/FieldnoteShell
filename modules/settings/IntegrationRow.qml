@@ -44,7 +44,7 @@ C.Action {
                 id: status
                 anchors.centerIn: parent
                 text: row.stateLabel
-                color: row.selected && row.available ? Theme.selectionForeground : Theme.secondary
+                color: row.selected && row.available ? Theme.selectionForeground : Qt.tint(Theme.secondary, Qt.alpha(Theme.ink, 0.25))
                 font.pixelSize: Theme.secondarySize
             }
         }
