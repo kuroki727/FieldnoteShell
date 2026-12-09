@@ -21,13 +21,21 @@ Rectangle {
         spacing: 4
         RowLayout {
             Layout.fillWidth: true
+            C.Symbol {
+                visible: !note.entry.icon || note.entry.icon.endsWith("-symbolic")
+                name: note.entry.icon || "dialog-information-symbolic"
+                size: 16
+                tint: note.entry.urgent ? Theme.error : Theme.secondary
+            }
             Image {
+                visible: !!note.entry.icon && !note.entry.icon.endsWith("-symbolic")
                 Layout.preferredWidth: 16
                 Layout.preferredHeight: 16
                 sourceSize: Qt.size(16, 16)
                 fillMode: Image.PreserveAspectFit
                 source: {
-                    const icon = note.entry.icon || "dialog-information-symbolic";
+                    if (!visible) return "";
+                    const icon = note.entry.icon;
                     if (icon.startsWith("file:")) return icon;
                     if (icon.startsWith("/")) return "file://" + icon.split("/").map(encodeURIComponent).join("/");
                     return Quickshell.iconPath(icon, "dialog-information-symbolic");
