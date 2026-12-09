@@ -12,6 +12,7 @@ ColumnLayout {
     required property bool busy
     required property bool selected
     required property bool wallpaperSelected
+    property url iconSource
     property string unavailableReason: ""
     readonly property bool expanded: available && selected
 
@@ -21,12 +22,13 @@ ColumnLayout {
 
     spacing: 0
 
-    C.Action {
+    IntegrationRow {
         objectName: "telegramToggle"
+        title: "Telegram Desktop"
+        iconSource: integration.iconSource
+        available: integration.available
         selected: integration.selected
-        enabled: integration.available && !integration.busy
-        text: !integration.available ? qsTr("Telegram Desktop · Unavailable")
-            : selected ? qsTr("Telegram Desktop · On") : qsTr("Telegram Desktop · Off")
+        enabled: available && !integration.busy
         Accessible.name: qsTr("Sync Telegram Desktop theme")
         ToolTip.text: integration.unavailableReason || qsTr("Telegram Desktop is unavailable")
         ToolTip.visible: hovered && !integration.available
@@ -44,7 +46,7 @@ ColumnLayout {
 
         Behavior on progress {
             enabled: !Theme.reducedMotion
-            NumberAnimation { duration: 200; easing.type: Easing.InOutCubic }
+            NumberAnimation { duration: 220; easing.type: Easing.InOutCubic }
         }
 
         Flow {
@@ -52,9 +54,9 @@ ColumnLayout {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            anchors.leftMargin: Theme.inset
+            anchors.leftMargin: 32
             anchors.topMargin: spacing
-            spacing: 5
+            spacing: 4
             opacity: details.progress
             visible: opacity > 0
             enabled: integration.expanded && !integration.busy

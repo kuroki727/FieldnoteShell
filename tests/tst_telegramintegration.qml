@@ -32,6 +32,22 @@ TestCase {
         Theme.reducedMotion = false;
     }
 
+    function test_toggle_availability() {
+        const layout = createTemporaryObject(fixture, test.parent);
+        verify(layout);
+        const integration = layout.integration;
+        const toggle = findChild(integration, "telegramToggle");
+        compare(toggle.stateLabel, "Off");
+        integration.selected = true;
+        compare(toggle.stateLabel, "On");
+        integration.busy = true;
+        verify(!toggle.enabled);
+        integration.busy = false;
+        integration.available = false;
+        compare(toggle.stateLabel, "Unavailable");
+        verify(!toggle.enabled);
+    }
+
     function test_details_data() {
         return [
             {tag: "dark", palette: 0},
