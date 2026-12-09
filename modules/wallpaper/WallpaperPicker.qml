@@ -142,7 +142,7 @@ C.ManagedPopup {
             Layout.preferredHeight: rows * cellHeight
             visible: count > 0
             clip: true
-            cacheBuffer: 0
+            cacheBuffer: cellHeight
             reuseItems: true
             boundsBehavior: Flickable.StopAtBounds
             cellWidth: Math.floor((picker.implicitWidth - 24) / picker.columns)
@@ -195,14 +195,15 @@ C.ManagedPopup {
                             C.Symbol {
                                 anchors.centerIn: parent
                                 visible: thumbnail.status !== Image.Ready
-                                name: "image-x-generic-symbolic"
+                                name: thumbnail.status === Image.Error ? "image-missing-symbolic" : "image-x-generic-symbolic"
                                 tint: Theme.secondary
                             }
                             Image {
                                 id: thumbnail
                                 anchors.fill: parent
                                 source: cell.fileUrl
-                                sourceSize: Qt.size(320, 180)
+                                autoTransform: true
+                                sourceSize: Qt.size(320, 240)
                                 asynchronous: true
                                 cache: true
                                 opacity: status === Image.Ready ? 1 : 0
@@ -212,8 +213,8 @@ C.ManagedPopup {
                             Rectangle {
                                 visible: cell.applied
                                 anchors { top: parent.top; right: parent.right; margins: 5 }
-                                width: 23
-                                height: 23
+                                width: 24
+                                height: 24
                                 radius: Theme.radius
                                 color: Theme.ground
                                 C.Symbol { anchors.centerIn: parent; name: "object-select-symbolic"; tint: Theme.moss }

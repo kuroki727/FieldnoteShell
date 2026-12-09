@@ -162,9 +162,9 @@ C.Overlay {
                         onClicked: window.choose(index)
 
                         background: Rectangle {
-                            radius: 6
+                            radius: Theme.radius
                             border.color: tile.selected ? tile.accent : Theme.panelBorder
-                            color: tile.selected ? Qt.tint(Theme.surface, Qt.rgba(tile.accent.r, tile.accent.g, tile.accent.b, 0.19))
+                            color: tile.selected ? Theme.activeSurface
                                 : tile.hovered ? Theme.raised : Theme.ground
                             Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.duration } }
                             Behavior on border.color { ColorAnimation { duration: Theme.duration } }

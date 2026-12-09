@@ -13,16 +13,13 @@ Slider {
         x: slider.leftPadding
         y: slider.topPadding + (slider.availableHeight - height) / 2
         width: slider.availableWidth
-        height: 6
-        radius: 3
-        color: Theme.ground
-        border.color: Theme.panelBorder
+        height: 4
+        radius: 2
+        color: Theme.border
 
         Rectangle {
-            x: 1
-            y: 1
-            width: Math.max(0, slider.visualPosition * (parent.width - slider.thumbWidth) + slider.thumbWidth / 2 - 1)
-            height: parent.height - 2
+            width: Math.max(0, slider.visualPosition * (parent.width - slider.thumbWidth) + slider.thumbWidth / 2)
+            height: parent.height
             radius: 2
             color: slider.enabled ? Theme.slider : Theme.secondary
         }
@@ -31,7 +28,7 @@ Slider {
         x: slider.leftPadding + slider.visualPosition * (slider.availableWidth - width)
         y: slider.topPadding + (slider.availableHeight - height) / 2
         implicitWidth: slider.thumbWidth
-        implicitHeight: 16
+        implicitHeight: 14
         radius: 3
         border.color: slider.visualFocus ? Theme.copper : Theme.ground
         color: slider.pressed ? Theme.copper : slider.enabled ? Theme.ink : Theme.secondary

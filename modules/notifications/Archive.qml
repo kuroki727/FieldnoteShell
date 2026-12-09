@@ -14,7 +14,7 @@ C.ManagedPopup {
     margins.right: 12
 
     ColumnLayout {
-        anchors { fill: parent; margins: 13 }
+        anchors { fill: parent; margins: 12 }
         focus: true
         Component.onCompleted: forceActiveFocus()
         Keys.onEscapePressed: window.closePopup()
@@ -38,17 +38,16 @@ C.ManagedPopup {
             spacing: Theme.gap
             model: [...window.bus.history].sort((a, b) => a.application.localeCompare(b.application))
             delegate: ColumnLayout {
+                id: record
+                spacing: 0
                 required property int index
                 required property var modelData
                 width: archive.width
-                C.Label {
-                    text: parent.modelData.application
-                    visible: parent.index === 0 || archive.model[parent.index - 1].application !== text
-                    color: Theme.secondary
-                }
+                C.Divider { visible: record.index > 0 }
                 Note {
                     Layout.fillWidth: true
-                    entry: parent.modelData
+                    entry: record.modelData
+                    inArchive: true
                     onDismiss: window.bus.dismiss(entry)
                 }
             }

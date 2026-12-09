@@ -101,7 +101,7 @@ ColumnLayout {
             horizontalAlignment: Text.AlignRight
             text: pack.device.energy.toFixed(1) + " / " + pack.device.energyCapacity.toFixed(1)
                   + " / " + (pack.factoryEnergy > 0 ? pack.factoryEnergy.toFixed(1) : "—") + " Wh"
-            color: Theme.secondary
+            color: Theme.ink
             font.family: Theme.mono
             font.pixelSize: Theme.captionSize
         }
@@ -111,7 +111,7 @@ ColumnLayout {
             horizontalAlignment: Text.AlignRight
             text: (pack.device.healthSupported ? Math.round(pack.device.healthPercentage) + "%" : "—")
                   + " / " + (pack.details.POWER_SUPPLY_CYCLE_COUNT ?? "—")
-            color: Theme.secondary
+            color: Theme.ink
             font.family: Theme.mono
             font.pixelSize: Theme.captionSize
         }
@@ -120,7 +120,7 @@ ColumnLayout {
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignRight
             text: (Number(pack.details.POWER_SUPPLY_POWER_NOW ?? (pack.device.changeRate * 1000000)) / 1000000).toFixed(1) + " W"
-            color: Theme.secondary
+            color: Theme.ink
             font.family: Theme.mono
             font.pixelSize: Theme.captionSize
         }

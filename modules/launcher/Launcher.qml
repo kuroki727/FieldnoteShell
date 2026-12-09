@@ -102,18 +102,17 @@ C.Overlay {
 
     ColumnLayout {
         id: palette
-        anchors { fill: parent; margins: 14 }
+        anchors { fill: parent; margins: 12 }
         spacing: 8
 
         C.Field {
             id: search
             Layout.fillWidth: true
-            Layout.preferredHeight: 47
+            Layout.preferredHeight: 42
             placeholderText: qsTr("Search applications")
-            leftPadding: 40
-            font.pixelSize: Theme.headingSize
+            leftPadding: 36
+            font.pixelSize: Theme.menuHeadingSize
             selectByMouse: true
-            background: Rectangle { radius: Theme.radius; color: Theme.ground }
             Accessible.name: placeholderText
             onTextChanged: {
                 window.selected = 0;
@@ -129,7 +128,7 @@ C.Overlay {
             C.Symbol {
                 name: "system-search-symbolic"
                 tint: Theme.secondary
-                anchors { left: parent.left; leftMargin: 13; verticalCenter: parent.verticalCenter }
+                anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
             }
         }
 
@@ -150,7 +149,7 @@ C.Overlay {
                 property: "opacity"
                 from: 0.72
                 to: 1
-                duration: Theme.duration
+                duration: Theme.enterDuration
                 easing.type: Easing.OutCubic
             }
 
@@ -197,9 +196,10 @@ C.Overlay {
             color: Theme.secondary
         }
 
+        C.Divider {}
         C.Label {
             Layout.fillWidth: true
-            Layout.leftMargin: 5
+            Layout.leftMargin: 4
             text: window.results.length > 0 ? qsTr("↑/↓ Select   ↵ Open   Esc Close") : qsTr("Esc Close")
             color: Theme.secondary
             font.pixelSize: Theme.secondarySize

@@ -24,7 +24,7 @@ ManagedPopup {
         ColumnLayout {
             id: content
             width: parent.width
-            spacing: Theme.gap
+            spacing: 8
         }
     }
 }

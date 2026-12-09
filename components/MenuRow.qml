@@ -25,7 +25,7 @@ Action {
             Layout.fillWidth: true
             spacing: 1
 
-            Label { Layout.fillWidth: true; text: row.text; font.weight: row.selected ? Theme.headingWeight : Theme.regularWeight }
+            Label { Layout.fillWidth: true; text: row.text; color: row.selected ? Theme.selectionForeground : Theme.ink; font.weight: row.selected ? Theme.headingWeight : Theme.regularWeight }
             Label {
                 Layout.fillWidth: true
                 visible: text !== ""
@@ -38,9 +38,16 @@ Action {
     }
     background: Rectangle {
         radius: Theme.radius
-        color: row.down ? Theme.pressedSurface : row.selected ? Theme.activeSurface : row.hovered ? Theme.hoverSurface : Theme.ground
-        border.width: Theme.stroke
-        border.color: row.visualFocus ? Theme.moss : Theme.border
+        color: row.down ? Theme.pressedSurface : row.selected ? Theme.activeSurface : row.hovered ? Theme.hoverSurface : "transparent"
+        border.width: row.visualFocus ? Theme.stroke : 0
+        border.color: Theme.moss
+
+        Rectangle {
+            visible: row.selected
+            anchors { left: parent.left; top: parent.top; bottom: parent.bottom; margins: 4 }
+            width: Theme.stroke * 2
+            color: Theme.moss
+        }
         Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.duration; easing.type: Theme.enterEasing } }
     }
 }

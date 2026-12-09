@@ -9,13 +9,14 @@ ColumnLayout {
     required property string title
     required property string glyph
     required property string mutedGlyph
+    property bool showTitle: true
     readonly property alias dragging: slider.pressed
     readonly property var audio: node?.audio ?? null
     signal activity()
     Layout.fillWidth: true
     spacing: 2
 
-    C.Label { Layout.fillWidth: true; text: channel.title; color: Theme.secondary; font.pixelSize: Theme.secondarySize }
+    C.Label { Layout.fillWidth: true; visible: channel.showTitle; text: channel.title; color: Theme.secondary; font.pixelSize: Theme.secondarySize }
     RowLayout {
         Layout.fillWidth: true
         spacing: 8
@@ -56,7 +57,7 @@ ColumnLayout {
             text: !channel.audio ? "—" : Math.round(channel.audio.volume * 100) + "%"
             color: channel.audio?.muted ? Theme.copper : Theme.secondary
             font.family: Theme.mono
-            font.pixelSize: Theme.captionSize
+            font.pixelSize: channel.showTitle ? Theme.captionSize : Theme.bodySize
         }
     }
 }

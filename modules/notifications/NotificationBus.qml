@@ -24,6 +24,8 @@ Scope {
         const entry = {
             id: notification.id,
             application: notification.appName || "Application",
+            icon: notification.appIcon,
+            receivedAt: new Date(),
             summary: notification.summary,
             body: notification.body,
             ref: notification,

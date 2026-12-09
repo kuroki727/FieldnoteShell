@@ -100,7 +100,7 @@ ShellRoot {
         sourceComponent: Toasts { bus: notificationService.item; screen: shell.activeScreen }
     }
     Loader {
-        active: shell.activeScreen !== null && (shell.live || shell.testing) && Services.System.osd !== ""
+        active: shell.activeScreen !== null && (shell.live || shell.testing)
         sourceComponent: Osd { screen: shell.activeScreen }
     }
     Loader {

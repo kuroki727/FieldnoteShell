@@ -129,96 +129,51 @@ C.DevicePopup {
 
     PwObjectTracker { objects: menu.audioNodes }
 
+
     C.MenuHeader {
         title: qsTr("Audio")
         glyph: "audio-volume-high-symbolic"
         status: Pipewire.ready ? "" : qsTr("Unavailable")
     }
 
+    C.SectionLabel { text: qsTr("Output") }
     AudioLevel {
         id: volume
         node: Pipewire.defaultAudioSink
         title: qsTr("Output volume")
+        showTitle: false
         glyph: "audio-volume-high-symbolic"
         mutedGlyph: "audio-volume-muted-symbolic"
         onActivity: menu.activity()
     }
+    AudioRouteGroup { controller: menu; direction: "output" }
+    C.Divider {}
+    C.SectionLabel { text: qsTr("Input") }
     AudioLevel {
         id: mic
         node: Pipewire.defaultAudioSource
         title: qsTr("Microphone")
+        showTitle: false
         glyph: "audio-input-microphone-symbolic"
         mutedGlyph: "microphone-sensitivity-muted-symbolic"
         onActivity: menu.activity()
     }
 
-    Repeater {
-        model: ["output", "input", "profiles"]
-        ColumnLayout {
-            id: group
-            required property string modelData
-            Layout.fillWidth: true
-            spacing: Theme.gapSmall
-            readonly property bool profileGroup: modelData === "profiles"
-            readonly property bool output: modelData === "output"
-            readonly property var choices: profileGroup ? menu.profiles : output ? menu.outputs : menu.inputs
-            readonly property bool expanded: menu.chooser === modelData
-            readonly property var currentNode: output ? Pipewire.defaultAudioSink : Pipewire.defaultAudioSource
-            readonly property var currentChoice: choices.find(row => row.kind === "endpoint" && row.name === currentNode?.name)
+    AudioRouteGroup { controller: menu; direction: "input" }
+    C.Divider {}
+    AudioRouteGroup { controller: menu; direction: "profiles" }
 
-            C.MenuRow {
-                text: group.profileGroup ? qsTr("Hardware profiles")
-                    : group.expanded ? (group.output ? qsTr("Output devices") : qsTr("Input devices"))
-                    : group.currentChoice?.label || menu.nodeName(group.currentNode)
-                subtitle: group.profileGroup || group.expanded ? ""
-                    : group.output ? qsTr("Output device") : qsTr("Input device")
-                detail: group.expanded ? qsTr("Close") : qsTr("Choose")
-                glyph: group.profileGroup ? "preferences-system-symbolic" : group.currentChoice?.glyph
-                    || (group.output ? "audio-speakers-symbolic" : "audio-input-microphone-symbolic")
-                enabled: group.choices.length > 0
-                selected: group.expanded
-                onClicked: {
-                    menu.activity();
-                    menu.routeStream = null;
-                    menu.chooser = group.expanded ? "" : group.modelData;
-                }
-            }
-
-            Repeater {
-                model: group.expanded ? group.choices : []
-                C.MenuRow {
-                    required property var modelData
-                    text: modelData.label
-                    subtitle: modelData.subtitle
-                    glyph: modelData.glyph
-                    selected: modelData.selected
-                    enabled: !menu.routing
-                    detail: modelData.selected ? qsTr("Active") : modelData.needsProfile ? qsTr("Enable") : qsTr("Select")
-                    onClicked: {
-                        if (selected) return;
-                        if (group.profileGroup) menu.run(["pactl", "set-card-profile", modelData.card, modelData.name]);
-                        else menu.route(modelData, group.modelData);
-                    }
-                }
-            }
-        }
-    }
 
     C.Label {
         Layout.fillWidth: true
         visible: text !== ""
         text: Services.System.audioRouteError || menu.problem
-        color: Theme.error
+        color: Services.System.audioRouteError ? Theme.error : Theme.secondary
         wrapMode: Text.Wrap
     }
 
-    Rectangle { Layout.fillWidth: true; implicitHeight: Theme.stroke; color: Theme.border; visible: menu.streams.length > 0 }
-    C.Label {
-        visible: menu.streams.length > 0
-        text: qsTr("Applications")
-        color: Theme.secondary
-        font.pixelSize: Theme.secondarySize
-    }
+    C.Divider { visible: menu.streams.length > 0 }
+    C.SectionLabel { visible: menu.streams.length > 0; text: qsTr("Applications") }
     Repeater {
         model: menu.streams
         ColumnLayout {

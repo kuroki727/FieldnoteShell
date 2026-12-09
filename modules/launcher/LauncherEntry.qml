@@ -13,7 +13,12 @@ Rectangle {
 
     radius: Theme.radius
     color: selected ? Theme.activeSurface : hover.hovered ? Theme.raised : "transparent"
-    border.color: selected ? Theme.moss : "transparent"
+    Rectangle {
+        visible: entry.selected
+        anchors { left: parent.left; top: parent.top; bottom: parent.bottom; margins: 4 }
+        width: Theme.stroke * 2
+        color: Theme.moss
+    }
     Accessible.role: Accessible.ListItem
     Accessible.name: result?.name ?? ""
     Accessible.description: result?.description ?? ""
@@ -22,12 +27,12 @@ Rectangle {
     Behavior on color { enabled: !Theme.transitioning; ColorAnimation { duration: Theme.duration } }
 
     RowLayout {
-        anchors { fill: parent; leftMargin: 8; rightMargin: 8; topMargin: 5; bottomMargin: 5 }
-        spacing: 10
+        anchors { fill: parent; leftMargin: 12; rightMargin: 8; topMargin: 4; bottomMargin: 4 }
+        spacing: 8
 
         Image {
-            Layout.preferredWidth: 30
-            Layout.preferredHeight: 30
+            Layout.preferredWidth: 28
+            Layout.preferredHeight: 28
             source: {
                 const icon = entry.result?.app.icon ?? "";
                 return icon.startsWith("/") ? "file://" + icon.split("/").map(encodeURIComponent).join("/")

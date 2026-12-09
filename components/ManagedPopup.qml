@@ -7,7 +7,7 @@ import "../themes"
 Overlay {
     id: popup
     property bool timed: true
-    property int closeDuration: Theme.exitDuration
+    property int closeDuration: Theme.reducedMotion ? 0 : 160
     property bool holdOpen: false
     property bool closing: false
     property bool externalDialog: false
@@ -52,7 +52,7 @@ Overlay {
         id: enter
         target: popup
         property: "surfaceOpacity"
-        from: 0.4
+        from: 0.72
         to: 1
         duration: Theme.enterDuration
         easing.type: Theme.enterEasing
