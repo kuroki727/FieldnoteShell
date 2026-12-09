@@ -28,11 +28,10 @@ ShellRoot {
         Theme.index = Qt.binding(() => Services.State.theme);
         Theme.reducedMotion = Qt.binding(() => Services.State.reducedMotion);
         if (armed) {
-            session.locked = true;
-            if (!session.locked) {
-                console.warn("Fieldnote lock: session-lock request unavailable");
-                Qt.callLater(Qt.quit);
-            }
+            // Wait for the QML generation to activate before requesting the lock.
+            // Reading locked immediately during construction can return false
+            // even though Quickshell will submit the request on activation.
+            Qt.callLater(() => { session.locked = true; });
         } else {
             Qt.callLater(Qt.quit);
         }
