@@ -68,10 +68,21 @@ C.ManagedPopup {
                 font.pixelSize: Theme.headingSize
                 font.weight: Theme.headingWeight
             }
+            C.Action {
+                text: qsTr("Integrations")
+                Accessible.description: qsTr("Jump to application integrations")
+                onClicked: {
+                    appearanceScroll.cancelFlick();
+                    const sectionY = integrationsHeading.mapToItem(form, 0, 0).y;
+                    appearanceScroll.contentY = Math.min(sectionY,
+                        Math.max(0, appearanceScroll.contentHeight - appearanceScroll.height));
+                }
+            }
             C.Action { text: qsTr("Close"); onClicked: page.closePopup() }
         }
 
         Flickable {
+            id: appearanceScroll
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
@@ -235,7 +246,10 @@ C.ManagedPopup {
                     }
                 }
 
-                Section { text: qsTr("Integrations") }
+                Section {
+                    id: integrationsHeading
+                    text: qsTr("Integrations")
+                }
                 C.Label { text: qsTr("Fieldnote Shell · Always on") }
                 Flow {
                     Layout.fillWidth: true
