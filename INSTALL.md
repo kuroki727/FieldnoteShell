@@ -8,7 +8,7 @@ For an archive-based upgrade, work outside the Hyprland session. Unpack the new 
 
 For a Git-based installation, update the existing checkout to the release tag after backing up or committing any edits. Keep the checkout at its existing path.
 
-Arch Linux is the validation environment. Artix Linux has not been tested. The shell requires the components listed in `scripts/packages` and a compatible Hyprland/Quickshell session. Use Chroma 0.4.0 for the complete optional integration set. Fieldnote uses its fallback palette when Chroma is unavailable.
+Arch Linux is the validation environment. Artix Linux has not been tested. The power menu currently invokes systemctl for suspend, reboot and shutdown, and the idle configuration uses loginctl before suspend. The shell requires the components listed in `scripts/packages` and a compatible Hyprland/Quickshell session. Use Chroma 0.4.0 for the complete optional integration set. Fieldnote uses its fallback palette when Chroma is unavailable.
 
 ## Install or roll back
 
