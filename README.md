@@ -4,6 +4,8 @@
 
 ![Fieldnote Shell and Kitty above a misty Oregon forest](assets/screenshots/desktop.png)
 
+Stable release packages are available from [GitHub Releases](https://github.com/kuroki727/FieldnoteShell/releases). See the [installation and upgrade guide](INSTALL.md) and [changelog](CHANGELOG.md).
+
 ## Introduction
 
 Fieldnote brings a slim panel, focused desktop menus and wallpaper-driven color to Hyprland. Its Pacific Northwest palette pairs charcoal, moss and warm paper tones with quiet transitions and room for the wallpaper to show through.
@@ -60,7 +62,7 @@ Fieldnote uses its companion color engine, Chroma, to extract a semantic palette
 
 ## Chroma Integration
 
-[Chroma](https://github.com/kuroki727/chroma) is a separate open-source color engine by the Fieldnote author. Fieldnote calls the Chroma 0.3.0 desktop CLI for versioned palettes with semantic colors for surfaces, text, controls and status, plus a 16-color ANSI palette.
+[Chroma](https://github.com/kuroki727/chroma) is a separate open-source color engine by the Fieldnote author. Fieldnote uses the desktop CLI tested with Chroma 0.4.0 for versioned palettes with semantic colors for surfaces, text, controls and status, plus a 16-color ANSI palette.
 
 | Mode | Color source |
 | --- | --- |

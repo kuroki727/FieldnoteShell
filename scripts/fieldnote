@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
-[[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] || exit 1
 root=$(cd -- "$(dirname -- "$(realpath -- "$0")")/.." && pwd)
+if [[ ${1:-} == --version ]]; then
+    printf 'Fieldnote Shell %s\n' "$(<"$root/VERSION")"
+    exit 0
+fi
+[[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] || exit 1
 source "$root/scripts/shell-path.sh"
 theme_data=${XDG_DATA_HOME:-}
 [[ $theme_data == /* ]] || theme_data=$HOME/.local/share

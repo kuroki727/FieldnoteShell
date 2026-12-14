@@ -1,5 +1,15 @@
 # Installation and configuration
 
+## Release archive
+
+Download the versioned runtime archive and `SHA256SUMS` from the same GitHub release. Verify the archive with `sha256sum -c SHA256SUMS`, then unpack it into a permanent directory and run `./install.sh` from there. Check the version with `./scripts/fieldnote --version`.
+
+For an archive-based upgrade, work outside the Hyprland session. Unpack the new archive beside the current directory. Copy any optional `assets/local` files and locally edited profile files you still need into the new directory. Rename the current directory to a backup, then move the new directory to the original path and rerun `./install.sh`. The managed links still resolve at the same path and Fieldnote settings and palettes remain under XDG Config and State. To roll back the upgrade, restore the previous directory at the original path and rerun its installer. To remove Fieldnote and restore the pre-install configuration, use `./uninstall.sh`.
+
+For a Git-based installation, update the existing checkout to the release tag after backing up or committing any edits. Keep the checkout at its existing path.
+
+Arch Linux is the validation environment. Artix Linux has not been tested. The shell requires the components listed in `scripts/packages` and a compatible Hyprland/Quickshell session. Use Chroma 0.4.0 for the complete optional integration set. Fieldnote uses its fallback palette when Chroma is unavailable.
+
 ## Install or roll back
 
 On Arch Linux, review [the package list](scripts/packages) and run `./install.sh` as your desktop user. The normal command checks installed packages. The explicit `--packages` option invokes `sudo pacman -Syu --needed` and can upgrade the system. The `--stage` option prepares the links and snapshots while skipping package installation and checks.
@@ -32,7 +42,7 @@ A fresh installation can start with defaults. The shell reads `${XDG_CONFIG_HOME
 }
 ```
 
-`wallpaperDirectory` accepts an absolute path or a path relative to the home directory. Set `wallpaper` to an absolute image path, or leave it empty to use the project fallback. Map Hyprland output names to absolute image paths in `wallpapersByOutput` for per-output overrides. Wallpaper Picker applies a common image and clears those overrides. `interfaceFontFile` can optionally point to a local font file. Launcher favorites and recent applications are maintained locally by the shell.
+`wallpaperDirectory` accepts an absolute path or a path relative to the home directory. Set `wallpaper` to an absolute image path, or leave it empty to use the optional local background or the solid surface color. Map Hyprland output names to absolute image paths in `wallpapersByOutput` for per-output overrides. Wallpaper Picker applies a common image and clears those overrides. `interfaceFontFile` can optionally point to a local font file. Launcher favorites and recent applications are maintained locally by the shell.
 
 Appearance preferences and palettes are stored separately under XDG State. Use the Appearance UI to choose the mode, preset, style, controls, transition and adapters. For engine detection, installation and the full file paths, see [Chroma Integration](README.md#chroma-integration) and [Configuration](README.md#configuration).
 
